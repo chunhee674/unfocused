@@ -1,0 +1,82 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Final Project Plan</title>
+<style>
+@page { size: A4; margin: 14mm 16mm; }
+body { font-family: "Segoe UI", "Malgun Gothic", sans-serif; font-size: 9.8pt; line-height: 1.45; color: #1b1d22; }
+h1 { font-size: 17pt; margin: 0; }
+.sub { color: #666; margin-bottom: 10px; }
+h2 { font-size: 11.5pt; margin: 12px 0 4px; border-bottom: 2px solid #f2c230; padding-bottom: 2px; }
+p { margin: 3px 0 5px; }
+ul { margin: 3px 0 5px; padding-left: 18px; }
+li { margin: 2px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 9pt; }
+td, th { border: 1px solid #ccc; padding: 3px 6px; vertical-align: top; text-align: left; }
+th { background: #f3f1ea; }
+code { font-family: Consolas, monospace; font-size: 8.5pt; }
+figure { margin: 6px 0; page-break-inside: avoid; }
+.row { display: flex; gap: 5px; }
+.row img { display: block; height: 120px; object-fit: cover; min-width: 0; flex: 1; }
+figcaption { font-size: 8.3pt; color: #555; margin-top: 3px; }
+</style></head><body>
+
+<h1>Through My Eyes: A Blurred Portfolio</h1>
+<div class="sub">Final Project Plan · Network Media · 20251183 Lee Cheonhee</div>
+
+<h2>1. Goal</h2>
+<p>An experimental portfolio website: a dark, blurred space seen through my eyes. While Lucy Bedroque's album <em>Fête de la vanille</em> plays track by track, the visitor walks through rooms where the works that inspired me turn into my imagination. It is not a site that explains me; it is an experiment in letting the visitor feel how I see, listen, and imagine.</p>
+
+<h2>2. Purpose</h2>
+<p>I first started making real works because of works that moved me: films, animations, and especially music. They are where I began as an artist, so they matter to me. For this project I chose one of the albums that inspired me most, <em>Fête de la vanille</em>. Listening to it, I imagined many scenes based on my own experiences.</p>
+<p>For the space, I use the walkway near my home that I studied in the midterm. My eyesight is poor, so at night I see it only as a few lights in the dark. Walking there and looking at the sky, my blurry eyes led me to imagine more. That is how I built my own world as an artist.</p>
+<p>This project puts the two together: my walkway as the space, and the album as the music that moves my imagination through it. It tries to bring that experience, and the feeling of it, into the web.</p>
+
+<h2>3. Why it needs to be made (how it is different)</h2>
+<ul>
+  <li><b>It shows where my work comes from, not just the work.</b> A normal portfolio lists finished works clearly. This one lets the visitor go through the process behind them: listening to music, seeing blurry lights, and imagining from the works that inspired me.</li>
+  <li><b>The visitor experiences my way of seeing instead of reading about it.</b> The whole site is blurred and dark like my unaided eyes at night. Only my influences are sharp, because they are clear in my mind.</li>
+  <li><b>A space made only from light, on a flat page.</b> It is not a 3D game: no movement keys, no free camera. Each room is a fixed web page that reads as a space using only a few lines and some light, which is what I learned in the midterm.</li>
+  <li><b>It is an experiment, not a template.</b> There is no menu, no scrolling list of projects, and almost nothing is readable at first. The visitor finds the way only by light and by trying to click, so the site asks them to slow down, listen, and look the way I do.</li>
+  <li><b>The music sets the pace.</b> Lights move with the melody, and the next room opens only when a track ends, so the visitor moves through the site the way I move through the album.</li>
+</ul>
+<p><b>Why the web</b></p>
+<ul>
+  <li><b>A flat screen that becomes a space.</b> A web page is flat. Making it feel like a space with only lines and light is what my blurry eyes do with the walkway at night.</li>
+  <li><b>Where portfolios live.</b> People meet artists through websites. This one keeps that form but shows where my works come from, and anyone can walk my walkway through one link.</li>
+  <li><b>Quiet and personal.</b> People usually visit a website alone, at their own pace, like I walked alone with music.</li>
+  <li><b>Interactive.</b> The visitor finds the way by clicking the lights, and the lights respond to the music.</li>
+</ul>
+
+<h2>4. References</h2>
+<figure><div class="row">
+  <img src="proposal-img/mid-1.png"><img src="proposal-img/mid-3.png"><img src="proposal-img/mid-5.png" style="flex:.6"><img src="proposal-img/album.png" style="flex:.75">
+</div><figcaption>Left three: my midterm, "What I learned by drawing: the power of light." Lamps alone (as I see them) become a space through lines and a rectangle for each lamp. Right: the album <em>Fête de la vanille</em>.</figcaption></figure>
+<figure><div class="row">
+  <img src="proposal-img/corridor.png" style="filter: brightness(1.7)"><img src="proposal-img/entrance.png">
+</div><figcaption>Prototype. Left: the corridor (main space); floor pools of light lead to the rooms. Right: room 1 after the song; sharp photos of my influences cover the blurred room, one added each time the vocal changes.</figcaption></figure>
+
+<h2>5. Design</h2>
+<ul>
+  <li><b>Corridor:</b> six pools of light on the floor, one per track. A pool takes its song's color and becomes clickable only after the previous song ends. <b>Clicking a pool of light on the floor moves the visitor into that track's room, and clicking the pool of light inside a room brings them back to the corridor.</b> There are no doors; the pools of light are the only way between spaces.</li>
+  <li><b>Rooms:</b> one per track, each a fixed view that changes as its song plays:</li>
+  <li><b>Ending:</b> not decided yet. I am still thinking about the last room and how the work ends after the last song.</li>
+</ul>
+<table>
+  <tr><th style="width:24%">Room (track)</th><th>What happens</th></tr>
+  <tr><td>1. Room of influences</td><td>A closed room with one lamp at the ceiling center and its pool of light (the exit) on the floor. Photos of the films, animations, and music that influenced me are pasted on the walls, one each time the rapper's voice changes, until the walls are covered.</td></tr>
+  <tr><td>2–5. Song rooms</td><td>A gallery, an outdoor space, a room, and a rooftop at night (city skyline, string lights). Their light and shapes slowly change with the song.</td></tr>
+  <tr><td>6. Last track</td><td>Not decided yet.</td></tr>
+</table>
+
+<h2>6. Technical execution plan (expected)</h2>
+<table>
+  <tr><th style="width:22%">Feature</th><th>Technique (plain HTML, CSS, JavaScript; static hosting)</th></tr>
+  <tr><td>Space</td><td>CSS 3D transforms (<code>perspective</code>, <code>preserve-3d</code>) for walls and floors; each room built by a function and swapped with a fade. Scroll moves the camera in the corridor only.</td></tr>
+  <tr><td>Blur and light</td><td><code>filter: blur()</code> on the scene; a second unblurred layer for sharp photos. Lamp glows as <code>radial-gradient</code> with <code>mix-blend-mode: screen</code>.</td></tr>
+  <tr><td>Music</td><td>Web Audio <code>AnalyserNode</code>: melody-band energy and pitch drive the light, normalized per song. The <code>ended</code> event unlocks the next room.</td></tr>
+  <tr><td>Vocal timing</td><td>Vocals separated offline (BS-RoFormer); photo timings recorded by my own taps with a small tool and saved as JSON.</td></tr>
+  <tr><td>Photo wall</td><td>Visible walls split into a grid, one cell per vocal change; photos placed in random order, enlarged and tilted (±20°) so they overlap like posters. Brightness and contrast normalized per photo with CSS <code>filter</code>; images preloaded so re-entering has no delay.</td></tr>
+  <tr><td>Navigation</td><td>Only clickable things get <code>pointer-events</code> and brighten slightly on hover, the only hint. Clicking the background returns the view.</td></tr>
+  <tr><td>Challenges</td><td>Performance with blur and hundreds of photos; keeping the way forward findable in the dark.</td></tr>
+</table>
+
+</body></html>

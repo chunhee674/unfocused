@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>우주 박자 표시</title>
+<style>
+  body { margin: 0; background: #111; color: #ddd; font: 14px sans-serif; }
+  #top { padding: 12px 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  #hold { padding: 14px 28px; font-size: 16px; user-select: none; }
+  #flash { width: 60px; height: 60px; border-radius: 50%; background: #333; }
+  canvas { display: block; width: 100%; cursor: pointer; }
+  #info { font-variant-numeric: tabular-nums; }
+  #white { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 9; }
+  #list button { margin-right: 8px; background: #222; border: 1px solid #444; padding: 4px 8px; cursor: pointer; }
+  #list button.sel { background: #fff; color: #000 !important; border-color: #fff; }
+</style></head><body><div id="white"></div>
+<div id="top">
+  <button id="play">재생 / 정지</button>
+  <button id="m1">1 · 박자</button>
+  <button id="m2">2 · 센 박자 (더 크게)</button>
+  <button id="start">우주 도착부터 듣기</button>
+  <button id="slow">느리게 (0.75배)</button>
+  <button id="undo">마지막 표시 취소</button>
+  <button id="save">파일로 저장 (beat-6.json)</button>
+  <button id="after">지금 위치 뒤로 다 지우기</button>
+  <button id="clear">전부 지우기</button>
+  <div id="flash"></div>
+  <div id="info">-</div>
+<span style="opacity:.6">4번 방 곡 (6.mp3) · 스페이스: 재생/정지 · ←→: 1초 이동 · <b>1, 2: 노래를 들으며 박자마다 누르기</b> · 클릭: 그 위치로 이동 · 표시를 지나갈 때 화면이 하얗게 번쩍인다 · 아래 띠는 지금 앞뒤 5초 확대 · 파란 띠 = 우주에 있는 동안<br>표시는 자동 저장되고, 같은 브라우저에서 작품을 새로고침하면 바로 적용된다. 별이 번지는 것과 우주선 불빛이 이 박자에 맞춰 움직인다. 안 찍은 구간은 지금처럼 소리에 맞춰 움직인다.<br><b>미세 조정: 아래 목록에서 표시를 누르고 ←→ 0.01초 (Shift와 함께 0.1초)</b> · ↑↓: 다음/이전 표시 · Enter: 1초 전부터 들어 보기 · Delete: 지우기 · Esc: 고르기 끝</span>
+  <div id="list" style="width:100%;line-height:1.7;max-height:130px;overflow:auto"></div>
+</div>
+<canvas id="all" height="160"></canvas>
+<canvas id="zoom" height="260"></canvas>
+<audio id="a" src="music/6-seek.mp3"></audio>
+<script>
+const a = document.getElementById('a'), all = document.getElementById('all'), zoom = document.getElementById('zoom');
+const flash = document.getElementById('flash'), info = document.getElementById('info');
+let peaks = null, dur = 1, SR = 200;
+fetch('music/6-seek.mp3').then(r => r.arrayBuffer()).then(b => new AudioContext().decodeAudioData(b)).then(buf => {
+  const d = buf.getChannelData(0), step = buf.sampleRate / SR; dur = buf.duration;
+  peaks = new Float32Array(Math.floor(d.length / step));
+  for (let i = 0; i < peaks.length; i++) { let m = 0; for (let j = 0; j < step; j++) m = Math.max(m, Math.abs(d[i * step + j | 0])); peaks[i] = m; }
+});
+// 표시 목록 [{ k: 1 | 2, t: 초 }, ...]
+let marks = []; try { marks = JSON.parse(localStorage.beat6 || '[]').filter(m => m.k < 3); } catch (e) {}
+const COL = { 1: '#ffe28a', 2: '#ff8fa3' }, NAME = { 1: '박자', 2: '센 박자' };
+let SPACE = 97.413; try { SPACE = JSON.parse(localStorage.boot6 || '[]').find(m => m.k === 4).t; } catch (e) {}   // 우주에 도착하는 시각
+const count = (k, t) => marks.filter(m => m.k === k && m.t <= t).length;
+let order = marks.slice();   // 누른 순서 (취소용)
+let sel = null;   // 고른 표시
+const fmt3 = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
+const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
+const list = document.getElementById('list');
+const save = () => { marks.sort((x, y) => x.t - y.t); try { localStorage.beat6 = JSON.stringify(marks); } catch (e) {}
+  list.innerHTML = ''; [...marks].reverse().forEach(m => { const b = document.createElement('button'), x = document.createElement('span'); b.textContent = `${m.k} ${NAME[m.k]}  ${fmt3(m.t)}  `; x.textContent = ' ✕'; x.title = '지우기'; b.appendChild(x); b.title = '누르면 고른다'; b.style.color = COL[m.k]; b.className = m === sel ? 'sel' : '';
+    b.onclick = e => { if (e.target === x) remove(m); else { sel = sel === m ? null : m; if (sel) { a.pause(); a.currentTime = m.t; } save(); } }; list.appendChild(b); });
+  if (sel) list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); };
+const remove = m => { marks = marks.filter(x => x !== m); order = order.filter(x => x !== m); if (sel === m) sel = null; save(); };
+// 고른 표시를 d초 옮긴다. 멈춰 있으면 재생 위치도 따라간다
+const nudge = d => { sel.t = +Math.max(0, sel.t + d).toFixed(3); if (a.paused) a.currentTime = sel.t; save(); };
+const mark = k => { const m = { k, t: +a.currentTime.toFixed(3) }; marks.push(m); order.push(m); save(); flashOn = performance.now(); flash.style.background = COL[k]; };
+let flashOn = 0; save(); a.addEventListener('loadedmetadata', () => a.currentTime = SPACE - 2, { once: true });
+const toggle = () => a.paused ? a.play() : a.pause();
+addEventListener('keydown', e => { if (e.repeat && !e.code.startsWith('Arrow')) return;
+  if (e.code === 'Space') { e.preventDefault(); toggle(); }
+  else if (/^(Digit|Numpad)[1-2]$/.test(e.code)) mark(+e.code.slice(-1));
+  else if (sel && e.code.startsWith('Arrow')) { e.preventDefault(); if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') nudge((e.code === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? .1 : .01)); else { const i = marks.indexOf(sel) + (e.code === 'ArrowDown' ? -1 : 1); if (marks[i]) { sel = marks[i]; if (a.paused) a.currentTime = sel.t; save(); } } }
+  else if (sel && e.code === 'Enter') { e.preventDefault(); a.currentTime = Math.max(0, sel.t - 1); a.play(); }
+  else if (sel && e.code === 'Delete') remove(sel); else if (e.code === 'Escape') { sel = null; save(); }
+  else if (e.code === 'ArrowLeft') a.currentTime = Math.max(0, a.currentTime - 1); else if (e.code === 'ArrowRight') a.currentTime += 1; });
+addEventListener('click', e => e.target.blur && e.target.blur());   // 버튼을 누른 뒤 스페이스가 버튼을 또 누르지 않게
+document.getElementById('play').onclick = toggle;
+[1, 2].forEach(k => document.getElementById('m' + k).onclick = () => mark(k));
+document.getElementById('start').onclick = () => { a.currentTime = SPACE - 2; a.play(); };
+document.getElementById('slow').onclick = e => { a.playbackRate = a.playbackRate < 1 ? 1 : .75; e.target.textContent = a.playbackRate < 1 ? '보통 빠르기로' : '느리게 (0.75배)'; };
+document.getElementById('after').onclick = () => { const t = a.currentTime; marks = marks.filter(m => m.t < t); order = order.filter(m => m.t < t); if (!marks.includes(sel)) sel = null; save(); };
+document.getElementById('undo').onclick = () => { const m = order.pop(); if (m) remove(m); };
+document.getElementById('clear').onclick = () => { if (confirm('표시를 전부 지울까요?')) { marks = []; order = []; sel = null; save(); } };
+document.getElementById('save').onclick = () => { const b = new Blob([JSON.stringify(marks)], { type: 'application/json' }), l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'beat-6.json'; l.click(); };
+const seek = (c, e, t0, span) => { const r = c.getBoundingClientRect(); a.currentTime = t0 + (e.clientX - r.left) / r.width * span; };
+all.onclick = e => seek(all, e, 0, dur);
+zoom.onclick = e => seek(zoom, e, a.currentTime - 5, 10);
+function draw(c, t0, span, now) {
+  c.width = c.clientWidth; const g = c.getContext('2d'), W = c.width, H = c.height, X = t => (t - t0) / span * W;
+  g.fillStyle = '#111'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(95,211,255,.13)'; g.fillRect(X(SPACE), 0, X(dur) - X(SPACE), H);   // 파란 띠 = 우주에 있는 동안
+  if (peaks) { g.fillStyle = '#4a6b8a'; for (let x = 0; x < W; x++) { const p = peaks[Math.floor((t0 + x / W * span) * SR)] || 0; g.fillRect(x, H / 2 - p * H / 2, 1, p * H); } }
+  g.font = '14px sans-serif'; for (const m of marks) { g.fillStyle = m === sel ? '#fff' : COL[m.k]; g.fillRect(X(m.t) - (m === sel ? 2 : 1), 0, m === sel ? 4 : 2, H); if (c === zoom) g.fillText(m.k, X(m.t) + 4, 16 * m.k); }
+  g.fillStyle = '#fff'; g.fillRect(X(now) - 1, 0, 2, H);
+}
+const white = document.getElementById('white'); let glow = 0, lastT = 0;
+(function loop() {
+  const t = a.currentTime;
+  if (!a.paused && t > lastT && t - lastT < .3) for (const m of marks) if (m.t > lastT && m.t <= t) glow = Math.max(glow, m.k === 2 ? .85 : .45);   // 표시를 지나가는 순간 번쩍 (센 박자는 더 밝게)
+  lastT = t; white.style.opacity = glow.toFixed(3); glow = glow < .01 ? 0 : glow * .86;
+  draw(all, 0, dur, t); draw(zoom, t - 5, 10, t);
+  if (performance.now() - flashOn > 200) flash.style.background = '#333';
+  info.textContent = `${fmt(t)} / ${fmt(dur)}  ·  박자 ${count(1, dur)}개  ·  센 박자 ${count(2, dur)}개  ·  ${t < SPACE ? '우주 도착 전' : '우주'}`;
+  requestAnimationFrame(loop);
+})();
+</script></body></html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>빠른 회전 구간 표시</title>
+<style>
+  body { margin: 0; background: #111; color: #ddd; font: 14px sans-serif; }
+  #top { padding: 12px 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  #hold { padding: 14px 28px; font-size: 16px; user-select: none; }
+  #flash { width: 60px; height: 60px; border-radius: 50%; background: #333; }
+  canvas { display: block; width: 100%; cursor: pointer; }
+  #info { font-variant-numeric: tabular-nums; }
+</style></head><body>
+<div id="top">
+  <button id="play">재생 / 정지</button>
+  <button id="hold">누르고 있는 동안 빠른 회전 (스페이스 꾹)</button>
+  <button id="undo">마지막 구간 취소</button>
+  <button id="save">파일로 저장 (spin-2.json)</button>
+  <button id="clear">전부 지우기</button>
+  <div id="flash"></div>
+  <div id="info">-</div>
+  <span style="opacity:.6">2번 방 곡(4.mp3) · 노란 띠: 내가 표시한 빠른 회전 구간 · 클릭하면 그 위치로 이동 · 아래 띠는 지금 앞뒤 5초 확대</span>
+</div>
+<canvas id="all" height="160"></canvas>
+<canvas id="zoom" height="260"></canvas>
+<audio id="a" src="music/4.mp3"></audio>
+<script>
+const a = document.getElementById('a'), all = document.getElementById('all'), zoom = document.getElementById('zoom');
+const flash = document.getElementById('flash'), info = document.getElementById('info');
+let peaks = null, dur = 1, SR = 200;
+fetch('music/4.mp3').then(r => r.arrayBuffer()).then(b => new AudioContext().decodeAudioData(b)).then(buf => {
+  const d = buf.getChannelData(0), step = buf.sampleRate / SR; dur = buf.duration;
+  peaks = new Float32Array(Math.floor(d.length / step));
+  for (let i = 0; i < peaks.length; i++) { let m = 0; for (let j = 0; j < step; j++) m = Math.max(m, Math.abs(d[i * step + j | 0])); peaks[i] = m; }
+});
+// 구간 목록 [[시작, 끝], ...] (초)
+let spans = []; try { spans = JSON.parse(localStorage.spin2 || '[]'); } catch (e) {}
+const saveSpans = () => { try { localStorage.spin2 = JSON.stringify(spans); } catch (e) {} };
+let downAt = null;   // 누르기 시작한 시각
+const press = () => { if (a.paused || downAt !== null) return; downAt = +a.currentTime.toFixed(3); };
+const release = () => { if (downAt === null) return; const e = +a.currentTime.toFixed(3); if (e > downAt) { spans.push([downAt, e]); spans.sort((x, y) => x[0] - y[0]); saveSpans(); } downAt = null; };
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); press(); } });   // 꾹 누르면 반복 입력이 와도 시작은 한 번만
+addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); release(); } });
+const hold = document.getElementById('hold');
+hold.onpointerdown = e => { e.preventDefault(); press(); }; hold.onpointerup = hold.onpointerleave = release;
+document.getElementById('play').onclick = () => { release(); a.paused ? a.play() : a.pause(); };
+document.getElementById('undo').onclick = () => { spans.pop(); saveSpans(); };
+document.getElementById('clear').onclick = () => { if (confirm('표시한 구간을 전부 지울까요?')) { spans = []; saveSpans(); } };
+document.getElementById('save').onclick = () => { const b = new Blob([JSON.stringify(spans)], { type: 'application/json' }), l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'spin-2.json'; l.click(); };
+const seek = (c, e, t0, span) => { release(); const r = c.getBoundingClientRect(); a.currentTime = t0 + (e.clientX - r.left) / r.width * span; };
+all.onclick = e => seek(all, e, 0, dur);
+zoom.onclick = e => seek(zoom, e, a.currentTime - 5, 10);
+function draw(c, t0, span, now) {
+  c.width = c.clientWidth; const g = c.getContext('2d'), W = c.width, H = c.height, X = t => (t - t0) / span * W;
+  g.fillStyle = '#111'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(242,194,48,.35)';
+  for (const [s, e] of spans) g.fillRect(X(s), 0, X(e) - X(s), H);
+  if (downAt !== null) { g.fillStyle = 'rgba(95,211,255,.4)'; g.fillRect(X(downAt), 0, X(now) - X(downAt), H); }
+  if (peaks) { g.fillStyle = '#4a6b8a'; for (let x = 0; x < W; x++) { const p = peaks[Math.floor((t0 + x / W * span) * SR)] || 0; g.fillRect(x, H / 2 - p * H / 2, 1, p * H); } }
+  g.fillStyle = '#fff'; g.fillRect(X(now) - 1, 0, 2, H);
+}
+(function loop() {
+  const t = a.currentTime;
+  draw(all, 0, dur, t); draw(zoom, t - 5, 10, t);
+  const on = downAt !== null || spans.some(([s, e]) => t >= s && t < e);
+  flash.style.background = downAt !== null ? '#5fd3ff' : on ? '#f2c230' : '#333';
+  const m = Math.floor(t / 60), s = (t % 60).toFixed(2).padStart(5, '0');
+  info.textContent = `${m}:${s}  ·  구간 ${spans.length}개` + (downAt !== null ? '  ·  표시 중…' : '');
+  requestAnimationFrame(loop);
+})();
+</script></body></html>

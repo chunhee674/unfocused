@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>3번 방 불빛 리듬 표시</title>
+<style>
+  body { margin: 0; background: #111; color: #ddd; font: 14px sans-serif; }
+  #top { padding: 12px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  button { padding: 8px 12px; background: #222; color: #ddd; border: 1px solid #444; cursor: pointer; }
+  button.on { background: #555; }
+  #box { position: relative; width: min(100%, 96vh); aspect-ratio: 16 / 9; margin: 0 auto 8px; overflow: hidden; background: #000; }
+  #room { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none; }
+  canvas { display: block; width: 100%; cursor: pointer; margin-bottom: 8px; }
+  #info { font-variant-numeric: tabular-nums; min-width: 260px; }
+  #help { opacity: .65; line-height: 1.7; width: 100%; }
+</style></head><body>
+<div id="top">
+  <button id="play">재생 / 정지 (스페이스)</button>
+  <button id="begin">구 떨어지기 직전으로 (Enter)</button>
+  <button class="rate" data-r="1">1배속</button><button class="rate" data-r=".75">0.75배속</button><button class="rate" data-r=".5">0.5배속</button>
+  <button id="undo">마지막 표시 취소 (Backspace)</button>
+  <button id="clear">전부 지우기</button>
+  <button id="save">파일로 저장 (light-3.json)</button>
+  <div id="info">-</div>
+  <div id="help"><b>F</b> = 하이라이트. 길게 끌고 싶으면 그만큼 누르고 있는다. 아래 화면은 실제 작품의 3번 방이고, 누르는 즉시 작품과 똑같이 번진다 · ←→: 1초 이동 · 띠의 빈 곳 클릭: 그 위치로 이동 · 확대 띠에서 표시 클릭: 그 표시 지우기 · 분홍 선 = 십자가, 하늘 선 = 구, 초록 선 = 확장, 회색 선 = 구가 멈춤 · 자동으로 저장된다</div>
+</div>
+<div id="box"><iframe id="room" src="index.html"></iframe></div>
+<canvas id="all" height="60"></canvas>
+<canvas id="zoom" height="150"></canvas>
+<script>
+const $ = id => document.getElementById(id), all = $('all'), zoom = $('zoom'), room = $('room'), box = $('box');
+const fit = () => room.style.transform = `scale(${box.clientWidth / 1920})`; addEventListener('resize', fit); fit();
+const until = f => new Promise(r => { const t = setInterval(() => { let v; try { v = f(); } catch (e) {} if (v) { clearInterval(t); r(v); } }, 50); });
+(async () => {
+// 작품(index.html)을 그대로 띄우고, 그 안의 곡과 3번 방을 여기서 움직인다
+const run = await until(() => room.contentDocument.readyState === 'complete' && room.contentWindow.eval('typeof player') === 'object' && room.contentWindow.eval.bind(room.contentWindow));
+const a = run('player'), setMarks = run('(m => { LIGHT_MARKS = m; })');
+run('begin(); unlocked = 3; setTrack(2, false); load(outdoor)');
+await until(() => a.readyState > 0); a.pause();
+const T0 = 186, CROSS = 190.28, BALL = 192.1, STOP = 231.2, LONG = 206.05;   // 보이는 구간의 시작, 십자가, 구가 보이기 시작, 구가 멈춤 (초)
+const COL = { f: '#ffe28a', j: '#ff9a5c' }, SR = 400, VIEW = 6;
+let end = 244.9, peaks = null;
+fetch('music/3.mp3').then(r => r.arrayBuffer()).then(b => new AudioContext().decodeAudioData(b)).then(buf => {
+  const d = buf.getChannelData(0), step = buf.sampleRate / SR; end = buf.duration;
+  peaks = new Float32Array(Math.floor(d.length / step));
+  for (let i = 0; i < peaks.length; i++) { let m = 0; for (let j = 0; j < step; j++) m = Math.max(m, Math.abs(d[i * step + j | 0])); peaks[i] = m; }
+});
+// 표시 목록 [{ k: 'f' 보통 | 'j' 세게, t: 누른 시각(초), d: 누르고 있던 길이(초) }, ...]
+let marks = []; try { marks = JSON.parse(localStorage.light3 || '[]'); } catch (e) {}
+let order = marks.slice(); const down = {}, KEY = { KeyF: 'f', KeyJ: 'j' };
+const save = () => { marks.sort((x, y) => x.t - y.t); try { localStorage.light3 = JSON.stringify(marks); } catch (e) {} };
+const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
+const play = () => { run('initAudio(); ctx.resume()'); a.play(); };
+const toggle = () => a.paused ? play() : a.pause();
+const begin = () => { a.currentTime = CROSS - 3; play(); };
+const undo = () => { const m = order.pop(); marks = marks.filter(x => x !== m); save(); };
+const lift = k => { const m = down[k]; if (m) { m.d = +Math.max(.03, a.currentTime - m.t).toFixed(3); delete down[k]; save(); } };
+a.currentTime = CROSS - 3;
+addEventListener('keydown', e => {
+  if (['Space', 'Enter', 'Backspace', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (e.code === 'ArrowLeft') return a.currentTime = Math.max(0, a.currentTime - 1);
+  if (e.code === 'ArrowRight') return a.currentTime += 1;
+  if (e.repeat) return;
+  if (e.code === 'Space') toggle(); else if (e.code === 'Enter') begin(); else if (e.code === 'Backspace') undo();
+  else { const k = KEY[e.code]; if (k) { const m = { k, t: +a.currentTime.toFixed(3), d: .03 }; marks.push(m); order.push(m); down[k] = m; save(); } }
+});
+addEventListener('keyup', e => { const k = KEY[e.code]; if (k) lift(k); });
+addEventListener('blur', () => ['f', 'j'].forEach(lift));
+addEventListener('click', e => e.target.blur && e.target.blur());   // 버튼을 누른 뒤 스페이스가 버튼을 또 누르지 않게
+$('play').onclick = toggle; $('begin').onclick = begin; $('undo').onclick = undo;
+$('clear').onclick = () => { if (confirm('표시를 전부 지울까요?')) { marks = []; order = []; save(); } };
+$('save').onclick = () => { const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([JSON.stringify(marks)], { type: 'application/json' })); l.download = 'light-3.json'; l.click(); };
+const rates = [...document.querySelectorAll('.rate')], setRate = r => { a.playbackRate = r; rates.forEach(b => b.classList.toggle('on', +b.dataset.r === r)); };
+rates.forEach(b => b.onclick = () => setRate(+b.dataset.r)); setRate(1);
+const at = (c, e, t0, span) => { const r = c.getBoundingClientRect(); return t0 + (e.clientX - r.left) / r.width * span; };
+all.onclick = e => a.currentTime = at(all, e, T0, end - T0);
+zoom.onclick = e => { const t = at(zoom, e, a.currentTime - VIEW / 2, VIEW), m = marks.find(m => t > m.t - .04 && t < m.t + m.d + .04);
+  if (m) { marks = marks.filter(x => x !== m); order = order.filter(x => x !== m); save(); } else a.currentTime = t; };
+const lenOf = (m, now) => down[m.k] === m ? Math.max(.03, now - m.t) : m.d;
+function draw(c, t0, span, now) {
+  c.width = c.clientWidth; const g = c.getContext('2d'), W = c.width, H = c.height, X = t => (t - t0) / span * W;
+  g.fillStyle = '#181818'; g.fillRect(0, 0, W, H);
+  if (peaks) { g.fillStyle = '#4a6b8a'; for (let x = 0; x < W; x++) { const p = peaks[Math.floor((t0 + x / W * span) * SR)] || 0; g.fillRect(x, H / 2 - p * H / 2, 1, p * H); } }
+  for (const [t, col] of [[CROSS, '#ff8fa3'], [BALL, '#5fd3ff'], [LONG, '#7fd18a'], [STOP, '#9aa0a6']]) { g.fillStyle = col; g.fillRect(X(t) - 1, 0, 2, H); }
+  for (const m of marks) { const h = m.k === 'j' ? H : H * .6; g.fillStyle = COL[m.k];
+    g.globalAlpha = .35; g.fillRect(X(m.t), H - h, Math.max(1, lenOf(m, now) / span * W), h); g.globalAlpha = 1; g.fillRect(X(m.t) - 1, H - h, 2, h); }
+  g.fillStyle = '#fff'; g.fillRect(X(now) - 1, 0, 2, H);
+}
+(function loop() {
+  const t = a.currentTime; draw(all, T0, end - T0, t); draw(zoom, t - VIEW / 2, VIEW, t);
+  setMarks(marks.map(m => ({ k: m.k, t: m.t, d: lenOf(m, t) })));   // 찍은 표시를 바로 작품에 넣는다 (누르는 중에는 길이가 계속 늘어난다)
+  if (t > end - .6 && !a.paused) a.pause();   // 다음 곡으로 넘어가지 않게
+  $('info').textContent = `${fmt(t)} / ${fmt(end)}  ·  표시 ${marks.length}개`;
+  requestAnimationFrame(loop);
+})();
+})();
+</script></body></html>

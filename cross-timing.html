@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>Knot Me 십자가 타이밍 표시</title>
+<style>
+  body { margin: 0; background: #111; color: #ddd; font: 14px sans-serif; }
+  #top { padding: 12px 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  #hold { padding: 14px 28px; font-size: 16px; user-select: none; }
+  #flash { width: 60px; height: 60px; border-radius: 50%; background: #333; }
+  canvas { display: block; width: 100%; cursor: pointer; }
+  #info { font-variant-numeric: tabular-nums; }
+</style></head><body>
+<div id="top">
+  <button id="play">재생 / 정지</button>
+  <button id="m1">1 · 구 떨어짐 + 십자가 펼쳐짐</button>
+  <button id="m2">2 · 십자가 길게 확장 (한 번 더 = 짧게)</button>
+  <button id="mq">Q · 창 불빛 하나 켜짐</button>
+  <button id="mw">W · 창 불빛 하나 꺼짐</button>
+  <button id="undo">마지막 표시 취소</button>
+  <button id="save">파일로 저장 (cross-3.json)</button>
+  <button id="clear">전부 지우기</button>
+  <div id="flash"></div>
+  <div id="info">-</div>
+<span style="opacity:.6">3번 방 곡 Knot Me (3.mp3) · 스페이스: 재생/정지 · ←→: 1초 이동 · 1, 2, Q, W: 지금 위치에 표시 · 클릭: 그 위치로 이동 · 아래 띠는 지금 앞뒤 5초 확대<br>분홍 선 = 1, 하늘 선 = 2 · 노란 선(위) = Q 켜짐, 회색 선(아래) = W 꺼짐 · 분홍 띠 = 십자가가 켜져 있는 동안 (구 38초 + 9초), 흐려지는 끝 3초는 모이면서 사라짐</span>
+  <div id="list" style="width:100%;line-height:1.7;max-height:130px;overflow:auto"></div>
+</div>
+<canvas id="all" height="160"></canvas>
+<canvas id="zoom" height="260"></canvas>
+<audio id="a" src="music/3.mp3"></audio>
+<script>
+const a = document.getElementById('a'), all = document.getElementById('all'), zoom = document.getElementById('zoom');
+const flash = document.getElementById('flash'), info = document.getElementById('info');
+let peaks = null, dur = 1, SR = 200;
+fetch('music/3.mp3').then(r => r.arrayBuffer()).then(b => new AudioContext().decodeAudioData(b)).then(buf => {
+  const d = buf.getChannelData(0), step = buf.sampleRate / SR; dur = buf.duration;
+  peaks = new Float32Array(Math.floor(d.length / step));
+  for (let i = 0; i < peaks.length; i++) { let m = 0; for (let j = 0; j < step; j++) m = Math.max(m, Math.abs(d[i * step + j | 0])); peaks[i] = m; }
+});
+// 표시 목록 [{ k: 1 | 2, t: 초 }, ...]
+let marks = []; try { marks = JSON.parse(localStorage.cross3 || '[]'); } catch (e) {}
+const LEN = 47, FADE = 3, COL = { 1: '#ff8fa3', 2: '#5fd3ff', q: '#ffe28a', w: '#9aa0a6' }, NAME = { 1: '구 + 십자가', 2: '확장', q: '켜짐', w: '꺼짐' };
+const WINS = 12, WIN0 = 0;   // 아파트 창 12개, 처음엔 모두 꺼져 있다
+const litAt = t => marks.reduce((n, m) => m.t > t ? n : m.k === 'q' ? Math.min(WINS, n + 1) : m.k === 'w' ? Math.max(0, n - 1) : n, WIN0);
+let order = marks.slice();   // 누른 순서 (취소용)
+const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
+const list = document.getElementById('list');
+const save = () => { marks.sort((x, y) => x.t - y.t); try { localStorage.cross3 = JSON.stringify(marks); } catch (e) {}
+  list.innerHTML = ''; marks.forEach(m => { const b = document.createElement('button'); b.textContent = `${String(m.k).toUpperCase()} ${NAME[m.k]}  ${fmt(m.t)}  ✕`; b.title = '누르면 지운다'; b.style.cssText = `margin-right:8px;color:${COL[m.k]};background:#222;border:1px solid #444;padding:4px 8px`;
+    b.onclick = () => { marks = marks.filter(x => x !== m); order = order.filter(x => x !== m); save(); b.blur(); }; list.appendChild(b); }); };
+const mark = k => { const m = { k, t: +a.currentTime.toFixed(3) }; marks.push(m); order.push(m); save(); flashOn = performance.now(); flash.style.background = COL[k]; };
+let flashOn = 0; save();
+const toggle = () => a.paused ? a.play() : a.pause();
+addEventListener('keydown', e => { if (e.repeat && !e.code.startsWith('Arrow')) return;
+  if (e.code === 'Space') { e.preventDefault(); toggle(); }
+  else if (e.code === 'Digit1' || e.code === 'Numpad1') mark(1); else if (e.code === 'Digit2' || e.code === 'Numpad2') mark(2); else if (e.code === 'KeyQ') mark('q'); else if (e.code === 'KeyW') mark('w');
+  else if (e.code === 'ArrowLeft') a.currentTime = Math.max(0, a.currentTime - 1); else if (e.code === 'ArrowRight') a.currentTime += 1; });
+addEventListener('click', e => e.target.blur && e.target.blur());   // 버튼을 누른 뒤 스페이스가 버튼을 또 누르지 않게
+document.getElementById('play').onclick = toggle;
+document.getElementById('m1').onclick = () => mark(1); document.getElementById('m2').onclick = () => mark(2);
+document.getElementById('mq').onclick = () => mark('q'); document.getElementById('mw').onclick = () => mark('w');
+document.getElementById('undo').onclick = () => { const m = order.pop(); marks = marks.filter(x => x !== m); save(); };
+document.getElementById('clear').onclick = () => { if (confirm('표시를 전부 지울까요?')) { marks = []; order = []; save(); } };
+document.getElementById('save').onclick = () => { const b = new Blob([JSON.stringify(marks)], { type: 'application/json' }), l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'cross-3.json'; l.click(); };
+const seek = (c, e, t0, span) => { const r = c.getBoundingClientRect(); a.currentTime = t0 + (e.clientX - r.left) / r.width * span; };
+all.onclick = e => seek(all, e, 0, dur);
+zoom.onclick = e => seek(zoom, e, a.currentTime - 5, 10);
+function draw(c, t0, span, now) {
+  c.width = c.clientWidth; const g = c.getContext('2d'), W = c.width, H = c.height, X = t => (t - t0) / span * W;
+  g.fillStyle = '#111'; g.fillRect(0, 0, W, H);
+  for (const m of marks) if (m.k === 1) { g.fillStyle = 'rgba(255,143,163,.22)'; g.fillRect(X(m.t), 0, X(m.t + LEN) - X(m.t), H); g.fillStyle = 'rgba(255,143,163,.1)'; g.fillRect(X(m.t + LEN), 0, X(m.t + LEN + FADE) - X(m.t + LEN), H); }
+  if (peaks) { g.fillStyle = '#4a6b8a'; for (let x = 0; x < W; x++) { const p = peaks[Math.floor((t0 + x / W * span) * SR)] || 0; g.fillRect(x, H / 2 - p * H / 2, 1, p * H); } }
+  g.font = '14px sans-serif'; for (const m of marks) { g.fillStyle = COL[m.k]; const low = m.k === 'w', half = m.k === 'q' || low;
+    g.fillRect(X(m.t) - 1, low ? H / 2 : 0, 2, half ? H / 2 : H); if (c === zoom || !half) g.fillText(String(m.k).toUpperCase(), X(m.t) + 5, low ? H - 6 : 16); }
+  g.fillStyle = '#fff'; g.fillRect(X(now) - 1, 0, 2, H);
+}
+(function loop() {
+  const t = a.currentTime;
+  draw(all, 0, dur, t); draw(zoom, t - 5, 10, t);
+  if (performance.now() - flashOn > 200) flash.style.background = '#333';
+  info.textContent = `${fmt(t)} / ${fmt(dur)}  ·  켜진 창 ${litAt(t)} / ${WINS}`;
+  requestAnimationFrame(loop);
+})();
+</script></body></html>
