@@ -85,6 +85,17 @@
   /* 안내 글: 1번 방의 왼쪽 어둠 속. 첫 사진이 붙기 전에 사라진다 */
   #note { position: fixed; left: 23%; top: 53%; transform: translate(-50%, -50%); z-index: 8; white-space: nowrap; font-size: max(15px, 1.3vw); line-height: 1.7; color: #cbc3b1; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
   #note p + p { margin-top: 1.4em; } #note.on { opacity: 1; }
+  /* 일생 맵: 화면 맨 아래. 산책로에서만 보이고, 새로 열린 방의 때가 하나씩 초점이 맞듯 나타난다 */
+  #life { position: fixed; left: 4%; right: 4%; bottom: 3.2vh; z-index: 71; display: grid; grid-template-columns: repeat(8, 1fr); text-align: center; pointer-events: none; color: #f3ecdc; font-size: max(12px, .95vw); line-height: 1.5; text-shadow: 0 0 .5em #000, 0 0 1em #000; transition: opacity 1.2s; }
+  #life.off, body.waiting #life { opacity: 0; }
+  #life div { opacity: 0; filter: blur(.7em); transition: opacity 2.4s ease-out, filter 2.4s ease-out; } #life div.open { opacity: .85; filter: blur(0); }
+  #life b { display: block; font-size: 1.35em; font-weight: 500; letter-spacing: .06em; }
+  /* 설명 버튼: 1·2·3번 방에서 같은 자리, 같은 모습 */
+  #readBtn { position: fixed; right: 2.6vw; top: 4vh; z-index: 9; padding: .5em 1.5em; border: 1px solid rgba(243,236,220,.45); border-radius: 2em; background: rgba(0,0,0,.5); color: #f3ecdc; font: inherit; font-size: max(14px, 1vw); cursor: pointer; transition: opacity .6s, background .3s, color .3s, visibility .6s; }
+  #readBtn:hover { background: #f3ecdc; color: #111; } #readBtn.off { opacity: 0; visibility: hidden; }
+  /* 설명 글: 열면 방이 흐려지고 글이 또렷해진다. 아무 데나 누르면 글이 흐려지며 방이 돌아온다 */
+  #reader { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; cursor: pointer; visibility: hidden; opacity: 0; background: rgba(4,5,6,.62); backdrop-filter: blur(16px); color: #f3ecdc; transition: opacity .9s ease-in-out, visibility .9s; } #reader.on { opacity: 1; visibility: visible; }
+  #reader > div { grid-area: 1 / 1; width: min(36em, 88vw); margin-bottom: 8vh; mix-blend-mode: plus-lighter; font-size: max(15px, min(1.3vw, 2.4vh)); line-height: 1.8; } #reader p + p { margin-top: 1.1em; }
   /* 첫 곡이 흐르기 전: 가로등과 바닥 빛이 모두 꺼져 있다가, 음악이 나오는 순간 켜진다 */
   .lampPool { transition: opacity .6s, filter .3s; } body.waiting .lampPool { opacity: 0 !important; pointer-events: none; } body.waiting #lights { opacity: 0; }
   #intro.off { opacity: 0; pointer-events: none; }
@@ -112,6 +123,9 @@
   <b>Photos in the first room</b>  Scenes from the films, animations, and music that influenced me. All rights belong to their creators.
 </div></div>
 <div id="intro"><div id="introText"><h1><span>Unfocused</span></h1></div></div>
+<div id="life"></div>
+<button id="readBtn" class="off">Read</button>
+<div id="reader"></div>
 <div id="note"><p>An experimental artwork that unfolds<br>with the music of Lucy Bedroque.</p><p>As the music moves on,<br>each room opens.</p><p>Click the lights to enter<br>and leave each room.</p></div>
 <!-- SoundCloud 플레이어: 화면 밖에 두고 LP판으로 조종한다 -->
 <audio id="player" preload="auto"></audio>
@@ -1262,7 +1276,7 @@ function sharpWorld() {
 }
 // 선명한 세상 → 다시 흐려지며 갈림길로 (장소가 순환한다)
 function go(build) {                         // 어두워졌다가 다른 공간에서 눈을 뜬다
-  const f = document.getElementById('fade'); f.style.opacity = 1;
+  const f = document.getElementById('fade'); f.style.opacity = 1; heading = build; readClose();
   setTimeout(() => { load(build); scrollTo(0, 0); f.style.opacity = 0; }, 700);
 }
 // 1번 방: 브라우저 기본 핀치 확대(두 손가락 밀기로 이동, 조명도 같이 확대) 배율에 따라 사진이 선명해진다. 1배 9px 흐림 → 3배에서 0px
@@ -1320,6 +1334,31 @@ function project(x, y, z) {
   const k = PV / -qz; return { sx: innerWidth / 2 + qx * k, sy: innerHeight / 2 + qy * k, k };
 }
 const noteEl = document.getElementById('note');
+/* 일생 맵의 글 [열리는 방(0부터), 때, 있었던 일]. 그 방이 열리면 함께 나타난다. 아래 STORIES는 방의 글, 순서 = 방 순서. 마지막 방은 글이 없다 */
+const LIFE = [
+  [0, '2014', 'Pretty Rhythm'], [0, '2017', 'Detective Conan'],
+  [1, '2018', 'The ball above the table'], [1, '2019', 'Yumeiro Patissiere'],
+  [2, '2021', 'First glasses'], [2, '2022', 'Night walks'], [2, '2024', 'Lucy Bedroque<br>Serial Experiments Lain'],
+  [3, '???', ''],
+];
+const STORIES = [
+  `<p>Since I was little, I have liked animations such as Pretty Rhythm and Detective Conan. In high school, I started watching the classics, and fell in love with them.</p>`,
+  `<p>In sixth grade, I dreamed of a contest: who can make the biggest ball of wet tissue? In the middle of the contest, I woke up. I got out of bed and went to the living room. There, a giant tissue ball was floating above the table. It didn't feel strange. I turned to go back to my room. Then I realized it was strange, and looked again. It was gone.</p>`,
+  `<p>Since high school, I have often walked at night on the street in front of my apartment. I also listened to the music of Lucy Bedroque a lot as I walked there.</p>`,
+];
+const lifeEl = document.getElementById('life'), readBtn = document.getElementById('readBtn'), reader = document.getElementById('reader');
+lifeEl.innerHTML = LIFE.map(([r, y, n], k) => `<div style="transition-delay:${(k - LIFE.findIndex(l => l[0] === r)) * .7}s"><b>${y}</b>${n}</div>`).join('');   // 같은 방의 일들은 .7초씩 차례로
+const READ_BLUR = [.6, .3, .12, 0], READ_IN = 1.1, READ_OUT = .8;   // 겹쳐 두는 흐림의 단계(글자 크기의 배수), 또렷해지는 시간, 흐려지는 시간(초)
+const focusText = (order, sec) => [...reader.children].forEach((e, k) => e.animate(order.map(j => ({ opacity: j === k ? 1 : 0 })), { duration: sec * 1000, easing: 'ease-in-out', fill: 'forwards' }));   // 흐림이 다른 같은 글을 겹쳐 두고 투명도만 넘긴다 (첫 화면 제목과 같은 방식)
+function readOpen() { const i = SONG_ROOMS.indexOf(room.build); if (!STORIES[i]) return; readBtn.blur();
+  reader.innerHTML = READ_BLUR.map((b, k) => `<div style="opacity:0;filter:${b ? `blur(${b}em)` : 'none'}"${b ? ' aria-hidden="true"' : ''}>${STORIES[i]}</div>`).join('');
+  reader.classList.add('on'); focusText([0, 1, 2, 3], READ_IN); }
+function readClose() { if (!reader.classList.contains('on')) return; reader.classList.remove('on'); focusText([3, 2, 1, 0], READ_OUT); }
+readBtn.onclick = readOpen; reader.onclick = readClose; addEventListener('keydown', e => { if (e.key === 'Escape') readClose(); });
+let lifeKey = '';
+function stepLife() { const at = SONG_ROOMS.indexOf(heading || room.build), walk = at < 0 && room.build === corridor, key = `${unlocked},${at},${walk}`; if (key === lifeKey) return; lifeKey = key;
+  if (walk) [...lifeEl.children].forEach((e, i) => e.classList.toggle('open', LIFE[i][0] < unlocked));   // 방 안에 있는 동안 열린 것은 산책로로 나왔을 때 나타난다
+  lifeEl.classList.toggle('off', !walk); readBtn.classList.toggle('off', !STORIES[at]); }
 /* 1번 방: 확대한 화면을 마우스로 잡고 끈다. 확대 화면의 위치를 직접 정하는 명령은 브라우저에 없어서, 보이지 않는 점을 가고 싶은 자리에 두고 그 점이 화면 가운데로 오게 한다(scrollIntoView).
    잡은 사진이 마우스를 따라오도록, 누른 순간의 자리와 지금 마우스 자리의 차이만큼 옮긴다 */
 { const vv = window.visualViewport, aim = document.createElement('div'), root = document.documentElement; aim.style.cssText = 'position:fixed;width:0;height:0;pointer-events:none;visibility:hidden'; document.body.appendChild(aim);
@@ -1485,6 +1524,7 @@ function frame(t) {
   } else { const f = gapTimer ? .965 : .85; music *= f; swell *= f; }   // 곡이 끝난 뒤 정적에서는 번짐도 천천히 줄어든다
   // 전용 방 변형: 지금 곡의 진행도를 그 곡의 방에 기록하고, 내가 있는 방은 자기 진행도만큼 변형
   if (playing && songIndex < SONG_ROOMS.length && player.duration) roomProgress[songIndex] = Math.min(1, player.currentTime / player.duration);
+  stepHear(); stepLife();
   if (room.morph) room.morph(roomProgress[SONG_ROOMS.indexOf(room.build)], t);
   // 색: 재생 중에는 등불과 빛 웅덩이만 곡의 색으로
   const mine = SONG_ROOMS.indexOf(room.build), songOn = playing && songRGB && (mine < 0 || mine === songIndex);   // 전용 방의 빛은 그 방의 곡이 재생 중일 때만 곡 색(초록), 아니면 따뜻한 흰색. 산책로(mine = -1)는 늘 지금 곡의 색
@@ -1583,12 +1623,19 @@ async function songMelody(audio) {
   src.start(); await oc.startRendering();
   return n ? sum / n : 0;
 }
+/* 음악의 거리: 지금 곡의 방 안에서만 선명하고, 산책로나 다른 방에서는 벽 너머처럼 높은 소리가 깎여 먹먹하다 (화면의 움직임은 깎기 전 소리로 계산해 그대로) */
+const FAR_HZ = 450, FAR_VOL = .8, NEAR_HZ = 18000, HEAR = 2.4;   // FAR_HZ: 밖에서 이보다 높은 소리가 깎인다(Hz, 낮출수록 먹먹), FAR_VOL: 밖에서의 크기(안 = 1), HEAR: 다 바뀌는 데 걸리는 시간(초)
+let muffle = null, farGain = null, heading = null, hearP = 0, hearSong = -1, hearT = 0;   // heading: 가고 있는 곳 (화면이 어두워지기 시작할 때부터 소리도 바뀐다), hearP: 0 = 먼 소리, 1 = 가까운 소리
+const stepHear = () => { const now = performance.now(), dt = Math.min(.1, (now - hearT) / 1000); hearT = now; if (!muffle) return;
+  const to = (heading || room.build) === SONG_ROOMS[songIndex] ? 1 : 0; if (hearSong !== songIndex) { hearSong = songIndex; hearP = to; }   // 새 곡은 처음부터 그 거리의 소리로 시작한다
+  hearP += Math.max(-dt / HEAR, Math.min(dt / HEAR, to - hearP)); const v = hearP * hearP * (3 - 2 * hearP);
+  muffle.frequency.setTargetAtTime(FAR_HZ * (NEAR_HZ / FAR_HZ) ** v, ctx.currentTime, .03); farGain.gain.setTargetAtTime(FAR_VOL + (1 - FAR_VOL) * v, ctx.currentTime, .03); };   // 귀는 음높이를 비율로 듣는다: 매 순간 같은 비율로 열려야 고르게 들린다
 const VOLUME = .4;   // 음악 소리 크기 (0~1, 1이 원래 크기)
 function initAudio() {
   if (ctx) return;
   ctx = new AudioContext();
   analyser = ctx.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = .3;
-  ctx.createMediaElementSource(player).connect(analyser); const out = ctx.createGain(); out.gain.value = VOLUME; analyser.connect(out); out.connect(ctx.destination);   // 소리 크기는 분석 뒤에 줄인다: 음악에 맞춘 움직임은 그대로
+  ctx.createMediaElementSource(player).connect(analyser); const out = ctx.createGain(); out.gain.value = VOLUME; muffle = ctx.createBiquadFilter(); muffle.type = 'lowpass'; muffle.Q.value = .5; muffle.frequency.value = FAR_HZ; farGain = ctx.createGain(); farGain.gain.value = FAR_VOL; analyser.connect(muffle); muffle.connect(farGain); farGain.connect(out); out.connect(ctx.destination);   // 소리 크기는 분석 뒤에 줄인다: 음악에 맞춘 움직임은 그대로
   freq = new Uint8Array(analyser.frequencyBinCount);
 }
 function melody() {
