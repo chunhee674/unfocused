@@ -84,13 +84,17 @@
   #introText h1 span { display: block; will-change: opacity; mix-blend-mode: plus-lighter; } #introText h1 span + span { position: absolute; inset: 0; opacity: 0; }
   /* 안내 글: 1번 방의 왼쪽 어둠 속. 첫 사진이 붙기 전에 사라진다 */
   #note { position: fixed; left: 23%; top: 53%; transform: translate(-50%, -50%); z-index: 8; white-space: nowrap; font-size: max(15px, 1.3vw); line-height: 1.7; color: #cbc3b1; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
-  #note p + p { margin-top: 1.4em; } #note.on { opacity: 1; }
-  /* 일생 맵: 화면 맨 아래. 산책로에서만 보이고, 새로 열린 방의 때가 하나씩 초점이 맞듯 나타난다 */
-  #life { position: fixed; left: 4%; right: 4%; bottom: 3.2vh; z-index: 71; display: grid; grid-template-columns: repeat(8, 1fr); text-align: center; pointer-events: none; color: #f3ecdc; font-size: max(12px, .95vw); line-height: 1.5; text-shadow: 0 0 .5em #000, 0 0 1em #000; transition: opacity 1.2s; }
-  #life.off, body.waiting #life { opacity: 0; }
-  #life div { opacity: 0; filter: blur(.7em); transition: opacity 2.4s ease-out, filter 2.4s ease-out; } #life div.open { opacity: .85; filter: blur(0); }
-  #life b { display: block; font-size: 1.35em; font-weight: 500; letter-spacing: .06em; }
-  /* 설명 버튼: 1·2·3번 방에서 같은 자리, 같은 모습 */
+  #note p + p { margin-top: 1.4em; } #note.on { opacity: 1; } #note div { position: absolute; left: calc(50% + 54vw); top: 50%; transform: translate(-50%, -50%); }   /* 오른쪽 글: 왼쪽 글과 화면 가운데를 기준으로 마주 본다 */
+  /* 일생 맵: 산책로에서 Map 버튼을 누르면 뜬다. 가로 = 해. 오래 이어진 일은 가는 선 */
+  #life { position: fixed; left: 3%; right: 3%; top: 48%; transform: translateY(-50%); height: 21em; z-index: 71; pointer-events: none; color: #f3ecdc; font-size: max(9px, .84vw); line-height: 1.35; transition: opacity .9s ease-in-out; }
+  #life.off { opacity: 0; } body.waiting #readBtn { opacity: 0; visibility: hidden; }
+  #life div { opacity: .85; }
+  #life section { position: absolute; bottom: 0; display: flex; flex-direction: column-reverse; gap: .7em; padding: 0 .3em 0 .6em; text-wrap: balance; }   /* 한 해 = 한 칸. 그 해의 일은 모두 연도에서 올라온 세로선에 붙는다 */
+  #life .year { font-size: 1.15em; font-weight: 500; opacity: 1; } #life .none { opacity: .4; }
+  #life .stem { position: absolute; left: 0; top: 0; bottom: .1em; width: 1px; background: #f3ecdc; opacity: .4; }
+  #life .span { position: absolute; white-space: nowrap; } #life small { font-size: .85em; opacity: .65; margin-left: .5em; }
+  #life i { position: absolute; left: 0; top: -.25em; width: 100%; height: 1px; background: linear-gradient(90deg, rgba(243,236,220,.55) 70%, transparent); }
+  /* 버튼: 1·2·3번 방에서는 Read, 산책로에서는 Map. 같은 자리, 같은 모습 */
   #readBtn { position: fixed; right: 2.6vw; top: 4vh; z-index: 9; padding: .5em 1.5em; border: 1px solid rgba(243,236,220,.45); border-radius: 2em; background: rgba(0,0,0,.5); color: #f3ecdc; font: inherit; font-size: max(14px, 1vw); cursor: pointer; transition: opacity .6s, background .3s, color .3s, visibility .6s; }
   #readBtn:hover { background: #f3ecdc; color: #111; } #readBtn.off { opacity: 0; visibility: hidden; }
   /* 설명 글: 열면 방이 흐려지고 글이 또렷해진다. 아무 데나 누르면 글이 흐려지며 방이 돌아온다 */
@@ -123,10 +127,10 @@
   <b>Photos in the first room</b>  Scenes from the films, animations, and music that influenced me. All rights belong to their creators.
 </div></div>
 <div id="intro"><div id="introText"><h1><span>Unfocused</span></h1></div></div>
-<div id="life"></div>
+<div id="life" class="off"></div>
 <button id="readBtn" class="off">Read</button>
 <div id="reader"></div>
-<div id="note"><p>An experimental artwork that unfolds<br>with the music of Lucy Bedroque.</p><p>As the music moves on,<br>each room opens.</p><p>Click the lights to enter<br>and leave each room.</p></div>
+<div id="note"><p>An experimental artwork that unfolds<br>with the music of Lucy Bedroque.</p><p>As the music moves on,<br>each room opens.</p><p>Click the lights to enter<br>and leave each room.</p><div><p>You can use the arrow keys<br>to rewind or skip the music.</p><p>But I recommend experiencing<br>the whole work without skipping.</p></div></div>
 <!-- SoundCloud 플레이어: 화면 밖에 두고 LP판으로 조종한다 -->
 <audio id="player" preload="auto"></audio>
 
@@ -1334,31 +1338,41 @@ function project(x, y, z) {
   const k = PV / -qz; return { sx: innerWidth / 2 + qx * k, sy: innerHeight / 2 + qy * k, k };
 }
 const noteEl = document.getElementById('note');
-/* 일생 맵의 글 [열리는 방(0부터), 때, 있었던 일]. 그 방이 열리면 함께 나타난다. 아래 STORIES는 방의 글, 순서 = 방 순서. 마지막 방은 글이 없다 */
+/* 일생 맵. 방과는 묶지 않는다. LIFE = [해, 있었던 일]: 같은 해의 일은 적은 순서대로 연도 위로 쌓인다. SPANS = [시작, 끝, 줄(아래부터 0), 이어진 일, 적는 해] */
+const LIFE_FROM = 2013, LIFE_TO = 2027, LIFE_W = 14.5;   // 첫 해, ???가 놓이는 자리, 화면 폭에 놓는 햇수
+const SAW = 'Vision: ';   // 비몽사몽할 때 본 환상 앞에 붙는 말
 const LIFE = [
-  [0, '2014', 'Pretty Rhythm'], [0, '2017', 'Detective Conan'],
-  [1, '2018', 'The ball above the table'], [1, '2019', 'Yumeiro Patissiere'],
-  [2, '2021', 'First glasses'], [2, '2022', 'Night walks'], [2, '2024', 'Lucy Bedroque<br>Serial Experiments Lain'],
-  [3, '???', ''],
+  [2013, SAW + 'Lego in the sky'], [2014, 'Pretty Rhythm'], [2015, SAW + 'endless noodles'], [2017, 'Detective Conan'],
+  [2018, 'Dream: tissue contest'], [2018, SAW + 'ball above the table'], [2019, 'Yumeiro Patissiere'], [2021, 'Inuyasha'],
+  [2024, 'Code Geass'], [2024, 'Serial Experiments Lain'],
+  [2025, 'Evangelion'], [2025, 'Cowboy Bebop'], [2025, 'Nadia'],
+  [2026, 'Samurai Champloo'], [2026, 'FLCL'], [2026, 'Steins;Gate'], [2026, 'Unfocused'],
 ];
+const SPANS = [[2013, 2022, 0, 'Studio Ghibli', '2013 – 2021'], [2013, 2025, 3, 'Films', '2013 – 2024'], [2021, 2027, 2, 'Glasses', '2021 –'], [2022, 2027, 0, 'Night walks', '2022 –'], [2024, 2027, 1, 'Lucy Bedroque', '2024 –']];
+/* 방의 글. 순서 = 방 순서. 마지막 방은 글이 없다 */
 const STORIES = [
   `<p>Since I was little, I have liked animations such as Pretty Rhythm and Detective Conan. In high school, I started watching the classics, and fell in love with them.</p>`,
   `<p>In sixth grade, I dreamed of a contest: who can make the biggest ball of wet tissue? In the middle of the contest, I woke up. I got out of bed and went to the living room. There, a giant tissue ball was floating above the table. It didn't feel strange. I turned to go back to my room. Then I realized it was strange, and looked again. It was gone.</p>`,
-  `<p>Since high school, I have often walked at night on the street in front of my apartment. I also listened to the music of Lucy Bedroque a lot as I walked there.</p>`,
+  `<p>Since high school, I have often walked at night along the road by my apartment, listening to music. The later it gets, the fewer cars there are. Once, just before dawn, there were none. I walked down the middle of the road.</p>`,
 ];
 const lifeEl = document.getElementById('life'), readBtn = document.getElementById('readBtn'), reader = document.getElementById('reader');
-lifeEl.innerHTML = LIFE.map(([r, y, n], k) => `<div style="transition-delay:${(k - LIFE.findIndex(l => l[0] === r)) * .7}s"><b>${y}</b>${n}</div>`).join('');   // 같은 방의 일들은 .7초씩 차례로
+const lifeX = y => (y - LIFE_FROM) / LIFE_W * 100, lifeAdd = (box, cls, html) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; box.appendChild(e); return e; };
+const lifeCol = y => { const c = document.createElement('section'); c.style.cssText = `left:${lifeX(y)}%;width:${100 / LIFE_W}%`; lifeEl.appendChild(c); return c; };
+for (let y = LIFE_FROM; y < LIFE_TO; y++) { const c = lifeCol(y), of = LIFE.filter(l => l[0] === y); lifeAdd(c, of.length ? 'year' : 'year none', y); of.forEach(l => lifeAdd(c, '', l[1])); if (of.length) lifeAdd(c, 'stem', ''); }
+const lifeLast = lifeAdd(lifeCol(LIFE_TO), 'year', '???'); lifeLast.style.visibility = 'hidden';   // 마지막 방에 들어갔다 온 뒤에만 보인다
+SPANS.forEach(([a, b, row, text, when]) => { lifeAdd(lifeEl, 'span', `<i></i>${text}<small>${when}</small>`).style.cssText = `left:${lifeX(a)}%;width:${(b - a - .15) / LIFE_W * 100}%;bottom:${13.5 + row * 2.2}em`; });
 const READ_BLUR = [.6, .3, .12, 0], READ_IN = 1.1, READ_OUT = .8;   // 겹쳐 두는 흐림의 단계(글자 크기의 배수), 또렷해지는 시간, 흐려지는 시간(초)
 const focusText = (order, sec) => [...reader.children].forEach((e, k) => e.animate(order.map(j => ({ opacity: j === k ? 1 : 0 })), { duration: sec * 1000, easing: 'ease-in-out', fill: 'forwards' }));   // 흐림이 다른 같은 글을 겹쳐 두고 투명도만 넘긴다 (첫 화면 제목과 같은 방식)
-function readOpen() { const i = SONG_ROOMS.indexOf(room.build); if (!STORIES[i]) return; readBtn.blur();
+function readOpen() { const i = SONG_ROOMS.indexOf(room.build); readBtn.blur(); if (i < 0) { reader.innerHTML = ''; reader.classList.add('on'); return; } if (!STORIES[i]) return;   // 산책로에서는 글 대신 맵(#life)이 뜬다
+ 
   reader.innerHTML = READ_BLUR.map((b, k) => `<div style="opacity:0;filter:${b ? `blur(${b}em)` : 'none'}"${b ? ' aria-hidden="true"' : ''}>${STORIES[i]}</div>`).join('');
   reader.classList.add('on'); focusText([0, 1, 2, 3], READ_IN); }
 function readClose() { if (!reader.classList.contains('on')) return; reader.classList.remove('on'); focusText([3, 2, 1, 0], READ_OUT); }
 readBtn.onclick = readOpen; reader.onclick = readClose; addEventListener('keydown', e => { if (e.key === 'Escape') readClose(); });
 let lifeKey = '';
-function stepLife() { const at = SONG_ROOMS.indexOf(heading || room.build), walk = at < 0 && room.build === corridor, key = `${unlocked},${at},${walk}`; if (key === lifeKey) return; lifeKey = key;
-  if (walk) [...lifeEl.children].forEach((e, i) => e.classList.toggle('open', LIFE[i][0] < unlocked));   // 방 안에 있는 동안 열린 것은 산책로로 나왔을 때 나타난다
-  lifeEl.classList.toggle('off', !walk); readBtn.classList.toggle('off', !STORIES[at]); }
+function stepLife() { const at = SONG_ROOMS.indexOf(heading || room.build), walk = at < 0 && room.build === corridor;
+  const key = `${at},${SONG_ROOMS.indexOf(room.build)},${walk},${reader.classList.contains('on')}`; if (key === lifeKey) return; lifeKey = key; if (room.build === room3) lifeLast.style.visibility = '';
+  lifeEl.classList.toggle('off', !walk || !reader.classList.contains('on')); readBtn.classList.toggle('off', !walk && !STORIES[at]); if (at < 0 ? walk : STORIES[at] && room.build === SONG_ROOMS[at]) readBtn.textContent = walk ? 'Map' : 'Read'; }
 /* 1번 방: 확대한 화면을 마우스로 잡고 끈다. 확대 화면의 위치를 직접 정하는 명령은 브라우저에 없어서, 보이지 않는 점을 가고 싶은 자리에 두고 그 점이 화면 가운데로 오게 한다(scrollIntoView).
    잡은 사진이 마우스를 따라오도록, 누른 순간의 자리와 지금 마우스 자리의 차이만큼 옮긴다 */
 { const vv = window.visualViewport, aim = document.createElement('div'), root = document.documentElement; aim.style.cssText = 'position:fixed;width:0;height:0;pointer-events:none;visibility:hidden'; document.body.appendChild(aim);
@@ -1624,7 +1638,7 @@ async function songMelody(audio) {
   return n ? sum / n : 0;
 }
 /* 음악의 거리: 지금 곡의 방 안에서만 선명하고, 산책로나 다른 방에서는 벽 너머처럼 높은 소리가 깎여 먹먹하다 (화면의 움직임은 깎기 전 소리로 계산해 그대로) */
-const FAR_HZ = 450, FAR_VOL = .8, NEAR_HZ = 18000, HEAR = 2.4;   // FAR_HZ: 밖에서 이보다 높은 소리가 깎인다(Hz, 낮출수록 먹먹), FAR_VOL: 밖에서의 크기(안 = 1), HEAR: 다 바뀌는 데 걸리는 시간(초)
+const FAR_HZ = 450, FAR_VOL = 1, NEAR_HZ = 18000, HEAR = 2.4;   // FAR_HZ: 밖에서 이보다 높은 소리가 깎인다(Hz, 낮출수록 먹먹), FAR_VOL: 밖에서의 크기(안 = 1), HEAR: 다 바뀌는 데 걸리는 시간(초)
 let muffle = null, farGain = null, heading = null, hearP = 0, hearSong = -1, hearT = 0;   // heading: 가고 있는 곳 (화면이 어두워지기 시작할 때부터 소리도 바뀐다), hearP: 0 = 먼 소리, 1 = 가까운 소리
 const stepHear = () => { const now = performance.now(), dt = Math.min(.1, (now - hearT) / 1000); hearT = now; if (!muffle) return;
   const to = (heading || room.build) === SONG_ROOMS[songIndex] ? 1 : 0; if (hearSong !== songIndex) { hearSong = songIndex; hearP = to; }   // 새 곡은 처음부터 그 거리의 소리로 시작한다
