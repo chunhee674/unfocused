@@ -24,12 +24,12 @@
 </div>
 <canvas id="all" height="160"></canvas>
 <canvas id="zoom" height="260"></canvas>
-<audio id="a" src="music/3.mp3"></audio>
+<audio id="a" src="music/3-seek.mp3"></audio>
 <script>
 const a = document.getElementById('a'), all = document.getElementById('all'), zoom = document.getElementById('zoom');
 const flash = document.getElementById('flash'), info = document.getElementById('info');
 let peaks = null, dur = 1, SR = 200;
-fetch('music/3.mp3').then(r => r.arrayBuffer()).then(b => new AudioContext().decodeAudioData(b)).then(buf => {
+fetch('music/3-seek.mp3').then(r => r.arrayBuffer()).then(b => new AudioContext().decodeAudioData(b)).then(buf => {
   const d = buf.getChannelData(0), step = buf.sampleRate / SR; dur = buf.duration;
   peaks = new Float32Array(Math.floor(d.length / step));
   for (let i = 0; i < peaks.length; i++) { let m = 0; for (let j = 0; j < step; j++) m = Math.max(m, Math.abs(d[i * step + j | 0])); peaks[i] = m; }

@@ -37,7 +37,7 @@ await until(() => a.readyState > 0); a.pause();
 const T0 = 186, CROSS = 190.28, BALL = 192.1, STOP = 231.2, LONG = 206.05;   // 보이는 구간의 시작, 십자가, 구가 보이기 시작, 구가 멈춤 (초)
 const COL = { f: '#ffe28a', j: '#ff9a5c' }, SR = 400, VIEW = 6;
 let end = 244.9, peaks = null;
-fetch('music/3.mp3').then(r => r.arrayBuffer()).then(b => new AudioContext().decodeAudioData(b)).then(buf => {
+fetch('music/3-seek.mp3').then(r => r.arrayBuffer()).then(b => new AudioContext().decodeAudioData(b)).then(buf => {
   const d = buf.getChannelData(0), step = buf.sampleRate / SR; end = buf.duration;
   peaks = new Float32Array(Math.floor(d.length / step));
   for (let i = 0; i < peaks.length; i++) { let m = 0; for (let j = 0; j < step; j++) m = Math.max(m, Math.abs(d[i * step + j | 0])); peaks[i] = m; }

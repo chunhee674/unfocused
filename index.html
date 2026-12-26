@@ -7,7 +7,7 @@
 <style>
   * { box-sizing: border-box; margin: 0; }
   html, body { background: #040506; color: #d8d2c4; font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; }
-  #track { height: 400vh; }
+  #track { height: 100vh; }
 
   /* 흐림은 3D 무대 바깥 상자에 (3D 요소에 직접 걸면 입체가 납작해짐) */
   #blurwrap { position: fixed; inset: 0; filter: blur(var(--b, 7px)); transition: filter .8s; }
@@ -27,18 +27,8 @@
   .pool { --pc: var(--song,255,232,190); }   /* 가로등 바닥 빛: 1·2번 방 출구와 같은 색 (재생 중에는 곡 색, 멈추면 따뜻한 흰색), 마우스를 올리면 하얘지고 누르면 나간다 */
   .pool:hover { --pc: 255,255,255; filter: none; }
 
-  .panel { position: absolute; inset: 0; padding: 40px; color: #e9e2d2; background: rgba(52,50,46,.95); }
-  .panel h2 { font-size: 64px; font-weight: 900; line-height: 1; margin-bottom: 18px; }
-  .panel h3 { font-size: 22px; letter-spacing: 3px; color: #a89f8a; margin-bottom: 14px; }
-  .panel p  { font-size: 26px; line-height: 1.5; }
-
   .photo { position: absolute; inset: 8px; opacity: 0; filter: brightness(.75); }   /* 영감의 방 사진: 어두운 방이라 빛 받은 정도로만 */
-  .flat .photo { box-shadow: 0 2px 9px 1px rgba(0,0,0,.8); outline: 1px solid transparent; backface-visibility: hidden; will-change: transform; }   /* 얇은 검은 테두리선은 기울어진 모서리에서 계단처럼 반짝여서 빼고, 부드러운 그림자로만 경계. 투명 외곽선은 기울어진 모서리를 매끄럽게. 사진마다 따로 한 장으로 그려 두어, 음에 맞춰 새 사진이 붙을 때 다른 사진들을 다시 그리지 않는다(다시 그리면 경계가 반짝임) */   /* 1번 방 사진: 한 장 한 장 경계가 드러나게 (모든 사진 똑같이) */
-  .photo.pop { animation: pop .18s ease-out; }   /* 붙는 순간이 눈에 띄게: 살짝 크게 번쩍했다가 제자리 */
-  @keyframes pop { from { scale: 1.25; filter: brightness(2.2); } }
-  .sky-char { position: absolute; inset: 0; opacity: 0; }
-  .shade { position: absolute; inset: 0; background: #000; pointer-events: none; transition: opacity .8s; }
-
+  .flat .photo { visibility: hidden; }
   /* 빛 겹 (흐림 바깥) */
   #lights { position: fixed; inset: 0; pointer-events: none; mix-blend-mode: screen; transition: opacity .6s; }
   .light { position: absolute; width: 0; height: 0; transition: opacity .6s; }
@@ -55,53 +45,28 @@
               transform: translate(-50%,-15%) scale(var(--k)) scaleY(var(--dn, 0));
               background: radial-gradient(ellipse at 50% 15%, rgba(var(--c),.75), rgba(var(--c),.22) 40%, transparent 72%); filter: blur(2px);
               opacity: min(1, calc(var(--dn, 0) * .6)); }   /* 아래 번짐이 짧게 눌려 있을 때는 흐리게: 위 번짐·중심과 겹쳐 진한 얼룩이 되지 않게 */
-  /* 창문 불빛: 점이 아니라 흐릿한 사각 창 (가로로 조금 긴 면 + 은은한 번짐) */
-  .light.win .core { width: 40px; height: 26px; border-radius: 12%; background: rgba(var(--c),.85); filter: blur(5px); }   /* 살짝 각진 실루엣 */
-  .light.win .halo { width: 200px; height: 150px; border-radius: 40%; background: radial-gradient(rgba(var(--c),.4), rgba(var(--c),.12) 45%, transparent 72%); }   /* 번짐 */
-  .light.win .ring, .light.star .ring { display: none; }
-  /* 창문 불빛은 네모라서 위아래 번짐도 창 폭만큼 넓게 (뾰족하지 않게) */
-  .light.win .streak   { width: 48px; border-radius: 50% 50% 15% 15% / 70% 70% 10% 10%; background: radial-gradient(ellipse 60% 100% at 50% 100%, rgba(var(--c),.7), rgba(var(--c),.25) 50%, transparent); filter: blur(5px); }   /* 넓되 가운데가 더 높은 둥근 지붕 모양 */
-  .light.win .streakdn { width: 48px; border-radius: 15% 15% 50% 50% / 10% 10% 70% 70%; background: radial-gradient(ellipse 60% 100% at 50% 0%, rgba(var(--c),.7), rgba(var(--c),.25) 50%, transparent); filter: blur(5px); }
   #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(0,0,0,.8) 100%); }
   #fade { position: fixed; inset: 0; z-index: 100; background: #000; opacity: 0; pointer-events: none; transition: opacity .7s; }
 
-  /* 가까이 다가가 본 작업 (조금 덜 흐림) */
-
-  #sharp { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: #f4efe2; color: #1b1a17; transition: opacity 1.2s; }
-  #sharp h2 { position: absolute; left: 80px; top: 30vh; font-size: 72px; font-weight: 900; line-height: 1.05; }
-  .odd { position: absolute; display: grid; place-items: center; font-size: 15px; font-weight: 700; text-align: center; }
-  /* LP판: 재생 중에는 돈다 */
-  .lp { position: absolute; inset: 14px; border-radius: 50%; animation: spin 1.8s linear infinite paused;
-        background: radial-gradient(#c9a25a 0 13%, #111 14% 20%, #1c1c1c 21% 23%, #0d0d0d 24% 38%, #1d1d1d 39% 40%, #0c0c0c 41% 68%, #1b1b1b 69% 70%, #0a0a0a 71%); }
-  .lp::after { content: ''; position: absolute; left: 48%; top: 6%; width: 4%; height: 30%; background: rgba(255,240,210,.25); border-radius: 2px; }  /* 도는 게 보이도록 반사 하나 */
-  .lp.on { animation-play-state: running; }
-  @keyframes spin { to { transform: rotate(360deg); } }
   /* 시작: 선명한 제목. 누르면 안경을 벗은 것처럼 흐려지고, 번진 글자가 첫 가로등 자리로 모여 그 빛이 된다 */
   /* 시작 화면: 처음부터 흐린 글씨 (읽을 수 있을 만큼만. 흐림은 눈으로 맞춘 값). 복도 위에 떠 있다가 누르면 그 자리에서 더 흐려지며 서서히 사라진다 */
   #intro { position: fixed; inset: 0; z-index: 50; cursor: pointer; will-change: opacity; transition: opacity 3s ease-in-out; }
   #introText { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; color: #f3ecdc; }
   #introText h1 { font-size: 6vw; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; position: relative; isolation: isolate; }
   #introText h1 span { display: block; will-change: opacity; mix-blend-mode: plus-lighter; } #introText h1 span + span { position: absolute; inset: 0; opacity: 0; }
+  /* 모든 글은 제목처럼 초점이 살짝 안 맞는다. --soft: 흐린 정도 (글자 크기의 배수. 읽을 수 있을 만큼만) */
+  :root { --soft: .05em; } #note, #credits { filter: blur(var(--soft)); }
   /* 안내 글: 1번 방의 왼쪽 어둠 속. 첫 사진이 붙기 전에 사라진다 */
-  #note { position: fixed; left: 23%; top: 53%; transform: translate(-50%, -50%); z-index: 8; white-space: nowrap; font-size: max(15px, 1.3vw); line-height: 1.7; color: #cbc3b1; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+  #note { position: fixed; left: 23%; top: 53%; transform: translate(-50%, -50%); z-index: 8; white-space: nowrap; font-size: max(13px, 1.144vw); line-height: 1.7; color: #cbc3b1; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
   #note p + p { margin-top: 1.4em; } #note.on { opacity: 1; } #note div { position: absolute; left: calc(100% + 54vw); top: 50%; transform: translate(-100%, -50%); text-align: right; }   /* 오른쪽 글: 바깥쪽 끝을 맞추고 안쪽은 줄 길이대로 휜다 */
-  /* 일생 맵: 산책로에서 Map 버튼을 누르면 뜬다. 가로 = 해. 오래 이어진 일은 가는 선 */
-  #life { position: fixed; left: 3%; right: 3%; top: 48%; transform: translateY(-50%); height: 21em; z-index: 71; pointer-events: none; color: #f3ecdc; font-size: max(9px, .84vw); line-height: 1.35; transition: opacity .9s ease-in-out; }
-  #life.off { opacity: 0; } body.waiting #readBtn { opacity: 0; visibility: hidden; }
-  #life div { opacity: .85; }
-  #life section { position: absolute; bottom: 0; display: flex; flex-direction: column-reverse; gap: .7em; padding: 0 .3em 0 .6em; text-wrap: balance; }   /* 한 해 = 한 칸. 그 해의 일은 모두 연도에서 올라온 세로선에 붙는다 */
-  #life .year { font-size: 1.15em; font-weight: 500; opacity: 1; } #life .none { opacity: .4; }
-  #life .stem { position: absolute; left: 0; top: 0; bottom: .1em; width: 1px; background: #f3ecdc; opacity: .4; }
-  #life .span { position: absolute; white-space: nowrap; } #life small { font-size: .85em; opacity: .65; margin-left: .5em; }
-  #life i { position: absolute; left: 0; top: -.25em; width: 100%; height: 1px; background: linear-gradient(90deg, rgba(243,236,220,.55) 70%, transparent); }
-  /* 버튼: 1·2·3번 방에서는 Read, 산책로에서는 Map. 같은 자리, 같은 모습 */
-  #readBtn { position: fixed; right: 2.6vw; top: 4vh; z-index: 9; padding: .5em 1.5em; border: 1px solid rgba(243,236,220,.45); border-radius: 2em; background: rgba(0,0,0,.5); color: #f3ecdc; font: inherit; font-size: max(14px, 1vw); cursor: pointer; transition: opacity .6s, background .3s, color .3s, visibility .6s; }
-  #readBtn:hover { background: #f3ecdc; color: #111; } #readBtn.off { opacity: 0; visibility: hidden; }
-  /* 설명 글: 열면 방이 흐려지고 글이 또렷해진다. 아무 데나 누르면 글이 흐려지며 방이 돌아온다 */
+  /* Read 버튼 (1·2·3번 방): 글자와 둥근 테두리가 제목처럼 초점이 안 맞는다 */
+  #readBtn { position: fixed; right: 2.6vw; top: 4vh; z-index: 9; padding: .3em 1.1em; border: .08em solid rgba(243,236,220,.52); border-radius: 2em; background: radial-gradient(closest-side, rgba(255,232,190,.16), transparent); color: #f3ecdc; font: inherit; font-weight: 500; font-size: max(13px, 1vw); filter: blur(var(--soft)); cursor: pointer; transition: opacity .6s, visibility .6s; }
+  #readBtn:focus-visible { outline: 1px solid rgba(243,236,220,.4); } #readBtn.off { opacity: 0; visibility: hidden; }
+  /* 설명 글: 열면 방이 흐려지고 글이 읽힐 만큼 초점이 돌아온다. 아무 데나 누르면 글이 흐려지며 방이 돌아온다 */
   #reader { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; cursor: pointer; visibility: hidden; opacity: 0; background: rgba(4,5,6,.62); backdrop-filter: blur(16px); color: #f3ecdc; transition: opacity .9s ease-in-out, visibility .9s; } #reader.on { opacity: 1; visibility: visible; }
   #reader > div { grid-area: 1 / 1; width: min(36em, 88vw); margin-bottom: 8vh; mix-blend-mode: plus-lighter; font-size: max(15px, min(1.3vw, 2.4vh)); line-height: 1.8; } #reader p + p { margin-top: 1.1em; }
   /* 첫 곡이 흐르기 전: 가로등과 바닥 빛이 모두 꺼져 있다가, 음악이 나오는 순간 켜진다 */
-  .lampPool { transition: opacity .6s, filter .3s; } body.waiting .lampPool { opacity: 0 !important; pointer-events: none; } body.waiting #lights { opacity: 0; }
+  .lampPool { transition: opacity .6s, filter .3s; } body.waiting .lampPool { pointer-events: none; } body.waiting .lampPool, body.waiting #lights { transition: opacity 2.5s ease-in-out; } body.title .lampPool { opacity: 0 !important; } body.title #lights { opacity: 0; }   /* 첫 화면(title)에서는 불빛이 없고, 제목이 흐려지는 동안 모든 불빛이 아직 안 열린 방처럼 약하게 떠오른다 */
   #intro.off { opacity: 0; pointer-events: none; }
   /* 엔딩: 어두워진 우주선 벽에 켜지는 글씨 무늬(캔버스)와 출처 */
   #ending { position: fixed; inset: 0; z-index: 60; pointer-events: none; visibility: hidden; } #ending canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -115,36 +80,29 @@
 <div id="lights"></div>
 <div id="vignette"></div>
 <div id="fade"></div>
-<div id="sharp">
-  <h2>흐릿함은<br>상상의 시작이었다</h2>
-  <div class="odd" style="left:62%;top:14%;width:180px;height:180px;border-radius:50%;background:#ffcf3a">창문이었던<br>달걀 프라이</div>
-  <div class="odd" style="left:70%;top:55%;width:240px;height:120px;border-radius:60px;background:#7ad1c4">스탠드였던<br>알약</div>
-  <!-- 처음으로 이어지는 문: 누르면 다시 흐려지며 갈림길로 돌아간다 -->
-</div>
 <div id="ending"><canvas></canvas><div id="credits">
   <b>Music</b>  Lucy Bedroque — I Am, She Is, We Are · How to Pretend · Knot Me · Pretty Peach<br>
   <b>Quote and the sheep's box</b>  Antoine de Saint-Exupéry, <i>The Little Prince</i> (1943)<br>
   <b>Photos in the first room</b>  Scenes from the films, animations, and music that influenced me. All rights belong to their creators.
 </div></div>
 <div id="intro"><div id="introText"><h1><span>Unfocused</span></h1></div></div>
-<div id="life" class="off"></div>
+
 <button id="readBtn" class="off">Read</button>
 <div id="reader"></div>
-<div id="note"><p>An experimental artwork that unfolds<br>with the music of Lucy Bedroque.</p><p>As the music moves on,<br>each room opens.</p><p>Click the lights to enter<br>and leave each room.</p><div><p>You can use the arrow keys to rewind<br>or skip the music.</p><p>But I recommend experiencing<br>the whole work without skipping.</p></div></div>
-<!-- SoundCloud 플레이어: 화면 밖에 두고 LP판으로 조종한다 -->
+<div id="note"><p>An experimental artwork that unfolds<br>with the music of Lucy Bedroque.</p><p>As the music moves on,<br>each room opens.</p><p>Click the lights to enter<br>and leave each room.</p><div><p>You can use the arrow keys to rewind<br>or skip the music,<br>and the space bar to pause it.</p><p>But I recommend experiencing<br>the whole work without interruption.</p></div></div>
 <audio id="player" preload="auto"></audio>
 
 <script>
 /* ============================================================
    좌표: x 오른쪽+, y 아래+, z 화면 안쪽이 -  (단위 px)
-   방(room)마다: 면(planes), 조명(lamps), 눌러 볼 것(hots), 걸을 수 있는 깊이(walk)
+   방(room)마다: 면(planes), 조명(lamps), 눌러 볼 것(hots)
    ============================================================ */
 const P = 800, FLOOR = 450;
 let PV = P;   // 지금 방의 원근 거리
-let builtSize = [innerWidth, innerHeight];   // 지금 방을 지을 때의 창 크기
+let builtDpr = devicePixelRatio, builtSize = [innerWidth, innerHeight];   // 지금 방을 지을 때의 창 크기
 const fromCenter = (x = 0, y = 0) => `left:round(50vw - ${innerWidth / 2 - x}px, 1px);top:round(50vh - ${innerHeight / 2 - y}px, 1px);`;   // 지금 화면의 (x, y)를 화면 가운데에서 잰 자리로
 let room1Flat = null;   // 1번 방 사진 판 (방을 나가면 지운다)
-const WARM = '255,232,190', ORANGE = '255,170,90', COOL = '200,225,255';
+const WARM = '255,232,190';
 const world = document.getElementById('world'), world2 = document.getElementById('world2'), lightsEl = document.getElementById('lights');
 let room = {}, lamps = [], glows = [], state = {};
 
@@ -158,23 +116,17 @@ const wallZ = (x, y, z, w, h, bg, html, hot) => plane(`width:${w}px;height:${h}p
 const wallX = (x, y, z, d, h, bg, side, html, hot) => plane(`width:${d}px;height:${h}px;left:${side > 0 ? x : x - d}px;top:${y}px;transform-origin:${side > 0 ? '0' : '100%'} 50%;transform:translateZ(${z - d}px) rotateY(${side > 0 ? -90 : 90}deg);background:${bg}`, html, hot); // 옆벽: z(가까운 끝)부터 안쪽으로 d만큼, 앞면이 복도 안쪽을 본다
 // 조명이 바닥에 떨어뜨리는 빛 웅덩이 — 빛이 '어디에 바닥이 있는지'를 알려 준다
 // 색은 --song(재생 중인 곡의 색)이 있으면 그 색, 없으면 원래 등불 색(--base)
-const pool = (x, z, r, c, a = .45) => poolEl(plane(`--base:${c};width:${r*2}px;height:${r*2}px;left:${x - r}px;top:${FLOOR - r}px;border-radius:50%;transform:translateZ(${z}px) rotateX(90deg);background:radial-gradient(rgba(var(--song,var(--base)),${a}),rgba(var(--song,var(--base)),${a/3}) 45%,transparent 70%)`));
-let pools = [];
-function poolEl(el) { pools.push(el); return el; }
-// 패널(포트폴리오 내용)과 그 어둠 정도
-function panel(el, html, dark) { el.innerHTML = `<div class="panel">${html}</div><div class="shade" style="opacity:${dark}"></div>`; return el; }
+const pool = (x, z, r, c, a = .45) => plane(`--base:${c};width:${r*2}px;height:${r*2}px;left:${x - r}px;top:${FLOOR - r}px;border-radius:50%;transform:translateZ(${z}px) rotateX(90deg);background:radial-gradient(rgba(var(--song,var(--base)),${a}),rgba(var(--song,var(--base)),${a/3}) 45%,transparent 70%)`);
 
 // 영감의 방을 채울, 내가 영향을 받은 작품 이미지들 (final-web/influences/ 에 넣고 경로를 적는다). 비어 있으면 임시 색 블록
-const INFLUENCES = ["influences/1.webp", "influences/2.webp", "influences/3.jpg", "influences/4.jpg", "influences/5.jpg", "influences/6.jpg", "influences/7.jpg", "influences/8.webp", "influences/9.webp", "influences/10.jpg", "influences/11.jpg", "influences/12.jpg", "influences/13.jpg", "influences/14.jpg", "influences/15.jpg", "influences/16.jpg", "influences/17.jpg", "influences/18.jpg", "influences/19.jpg", "influences/20.jpg", "influences/21.jpg", "influences/22.jpg", "influences/23.jpg", "influences/24.jpg", "influences/25.jpg", "influences/26.jpg", "influences/27.jpg", "influences/28.jpg", "influences/29.jpg", "influences/30.jpg", "influences/31.jpg", "influences/32.jpg", "influences/33.jpg", "influences/34.jpg", "influences/35.jpg", "influences/36.jpg", "influences/37.jpg", "influences/38.jpg", "influences/39.jpg", "influences/40.jpg", "influences/41.jpg", "influences/42.jpg", "influences/43.jpg", "influences/44.jpg", "influences/45.jpg", "influences/46.jpg", "influences/47.jpg", "influences/48.jpg", "influences/49.jpg", "influences/50.jpg", "influences/51.jpg", "influences/52.jpg", "influences/53.jpg", "influences/54.jpg", "influences/55.jpg", "influences/56.jpg", "influences/57.jpg", "influences/58.jpg", "influences/59.jpg", "influences/60.jpg", "influences/61.jpg", "influences/62.jpg", "influences/63.jpg", "influences/64.jpg", "influences/65.jpg", "influences/66.jpg", "influences/67.jpg", "influences/68.jpg", "influences/69.jpg", "influences/70.jpg", "influences/71.jpg", "influences/72.jpg", "influences/73.jpg", "influences/74.jpg", "influences/75.jpg", "influences/76.jpg", "influences/77.jpg", "influences/78.jpg", "influences/79.jpg", "influences/80.jpg", "influences/81.jpg", "influences/82.jpg", "influences/83.jpg", "influences/84.jpg", "influences/85.jpg", "influences/86.jpg", "influences/87.jpg", "influences/88.jpg", "influences/89.jpg", "influences/90.jpg", "influences/91.jpg", "influences/92.jpg", "influences/93.jpg", "influences/94.jpg", "influences/95.jpg", "influences/96.jpg", "influences/97.jpg", "influences/98.jpg", "influences/99.jpg", "influences/100.jpg", "influences/101.jpg", "influences/102.jpg", "influences/103.jpg", "influences/104.jpg", "influences/105.jpg", "influences/106.jpg", "influences/107.jpg", "influences/108.jpg", "influences/109.jpg", "influences/110.jpg", "influences/111.jpg", "influences/112.jpg", "influences/113.jpg", "influences/114.jpg", "influences/115.jpg", "influences/116.jpg", "influences/117.jpg", "influences/118.jpg", "influences/119.jpg", "influences/120.jpg", "influences/121.jpg", "influences/122.jpg", "influences/123.jpg", "influences/124.jpg", "influences/125.jpg", "influences/126.jpg", "influences/127.jpg", "influences/128.jpg", "influences/129.jpg", "influences/130.jpg", "influences/131.jpg", "influences/132.jpg", "influences/133.jpg", "influences/134.jpg", "influences/135.jpg", "influences/136.jpg", "influences/137.jpg", "influences/138.jpg", "influences/139.jpg", "influences/140.jpg", "influences/141.jpg", "influences/142.jpg", "influences/143.jpg", "influences/144.jpg", "influences/145.jpg", "influences/146.jpg", "influences/147.jpg", "influences/148.jpg", "influences/149.jpg", "influences/150.jpg", "influences/151.jpg", "influences/152.webp", "influences/153.webp", "influences/154.jpg", "influences/155.webp", "influences/156.png", "influences/157.webp", "influences/158.webp", "influences/159.jpg", "influences/160.jpg", "influences/161.png", "influences/162.jpg", "influences/163.jpg", "influences/164.jpg", "influences/165.jpg", "influences/166.webp", "influences/167.jpg", "influences/168.jpg", "influences/169.jpg", "influences/170.jpg", "influences/171.jpg", "influences/172.jpg", "influences/173.jpg", "influences/174.webp", "influences/175.jpg", "influences/176.jpg", "influences/177.jpg", "influences/178.jpg", "influences/179.jpg", "influences/180.jpg", "influences/181.jpg", "influences/182.jpg", "influences/183.webp", "influences/184.jpg", "influences/185.webp", "influences/186.webp", "influences/187.jpg", "influences/188.jpg", "influences/189.jpg", "influences/190.jpg", "influences/191.jpg", "influences/192.webp", "influences/193.jpg", "influences/194.jpg", "influences/195.jpg", "influences/196.jpg", "influences/197.jpg", "influences/198.jpg", "influences/199.jpg", "influences/200.jpg", "influences/201.jpg", "influences/202.jpg", "influences/203.jpg", "influences/204.jpg", "influences/205.jpg", "influences/206.jpg", "influences/207.jpg", "influences/208.jpg", "influences/209.jpg", "influences/210.jpg", "influences/211.jpg", "influences/212.jpg", "influences/213.jpg", "influences/214.jpg", "influences/215.jpg", "influences/216.jpg", "influences/217.jpg", "influences/218.jpg", "influences/219.jpg", "influences/220.jpg", "influences/221.jpg", "influences/222.jpg", "influences/223.jpg", "influences/224.jpg", "influences/225.jpg", "influences/226.jpg", "influences/227.jpg", "influences/228.jpg", "influences/229.jpg", "influences/230.jpg", "influences/231.jpg", "influences/232.jpg", "influences/233.jpg", "influences/234.jpg", "influences/235.jpg", "influences/236.jpg", "influences/237.jpg", "influences/238.jpg", "influences/239.jpg", "influences/240.jpg", "influences/241.jpg", "influences/242.jpg", "influences/243.jpg", "influences/244.jpg", "influences/245.jpg", "influences/246.jpg", "influences/247.jpg", "influences/248.jpg", "influences/249.jpg", "influences/250.jpg", "influences/251.jpg", "influences/252.jpg", "influences/253.jpg", "influences/254.jpg", "influences/255.jpg", "influences/256.jpg", "influences/257.jpg", "influences/258.jpg", "influences/259.jpg", "influences/260.jpg", "influences/261.jpg", "influences/262.jpg", "influences/263.jpg", "influences/264.jpg", "influences/265.jpg", "influences/266.jpg", "influences/267.jpg", "influences/268.jpg", "influences/269.jpg", "influences/270.jpg", "influences/271.jpg", "influences/272.jpg", "influences/273.jpg", "influences/274.jpg", "influences/275.jpg", "influences/276.jpg", "influences/277.jpg", "influences/278.jpg", "influences/279.jpg", "influences/280.jpg", "influences/281.jpg", "influences/282.avif", "influences/283.webp", "influences/284.webp", "influences/285.jpg", "influences/286.jpg", "influences/287.png", "influences/288.jpg", "influences/289.webp", "influences/290.jpg", "influences/291.jpg", "influences/292.jpg", "influences/293.png", "influences/294.webp", "influences/295.jpg", "influences/296.jpg", "influences/297.webp", "influences/298.webp", "influences/299.jpg", "influences/300.jpg", "influences/301.jpg", "influences/302.jpg", "influences/303.jpg", "influences/304.jpg", "influences/305.webp", "influences/306.png", "influences/307.webp", "influences/308.webp", "influences/309.webp", "influences/310.jpg", "influences/311.jpg", "influences/312.jpg", "influences/313.jpg", "influences/314.jpg", "influences/315.jpg", "influences/316.jpg", "influences/317.jpg", "influences/318.jpg", "influences/319.jpg"];
-// 바깥 하늘을 채울 캐릭터들 (임시: 눈 달린 동그라미 구름. 직접 그린 그림 파일로 바꿀 자리)
-const SKY_CHARS = [];
+const INFLUENCES = ["influences/1.webp", "influences/2.webp", "influences/3.jpg", "influences/4.jpg", "influences/5.jpg", "influences/6.jpg", "influences/7.jpg", "influences/8.webp", "influences/9.webp", "influences/10.jpg", "influences/11.jpg", "influences/12.jpg", "influences/13.jpg", "influences/14.jpg", "influences/15.jpg", "influences/16.jpg", "influences/17.jpg", "influences/18.jpg", "influences/19.jpg", "influences/20.jpg", "influences/21.jpg", "influences/22.jpg", "influences/23.jpg", "influences/24.jpg", "influences/25.jpg", "influences/26.jpg", "influences/27.jpg", "influences/28.jpg", "influences/29.jpg", "influences/30.jpg", "influences/31.jpg", "influences/32.jpg", "influences/33.jpg", "influences/34.jpg", "influences/35.jpg", "influences/36.jpg", "influences/37.jpg", "influences/38.jpg", "influences/39.jpg", "influences/40.jpg", "influences/41.jpg", "influences/42.jpg", "influences/43.jpg", "influences/44.jpg", "influences/45.jpg", "influences/46.jpg", "influences/47.jpg", "influences/48.jpg", "influences/49.jpg", "influences/50.jpg", "influences/51.jpg", "influences/52.jpg", "influences/53.jpg", "influences/54.jpg", "influences/55.jpg", "influences/56.jpg", "influences/57.jpg", "influences/58.jpg", "influences/59.jpg", "influences/60.jpg", "influences/61.jpg", "influences/62.jpg", "influences/63.jpg", "influences/64.jpg", "influences/65.jpg", "influences/66.jpg", "influences/67.jpg", "influences/68.jpg", "influences/69.jpg", "influences/70.jpg", "influences/71.jpg", "influences/72.jpg", "influences/73.jpg", "influences/74.jpg", "influences/75.jpg", "influences/76.jpg", "influences/77.jpg", "influences/78.jpg", "influences/79.jpg", "influences/80.jpg", "influences/81.jpg", "influences/82.jpg", "influences/83.jpg", "influences/84.jpg", "influences/85.jpg", "influences/86.jpg", "influences/87.jpg", "influences/88.jpg", "influences/89.jpg", "influences/90.jpg", "influences/91.jpg", "influences/92.jpg", "influences/93.jpg", "influences/94.jpg", "influences/95.jpg", "influences/96.jpg", "influences/97.jpg", "influences/98.jpg", "influences/99.jpg", "influences/100.jpg", "influences/101.jpg", "influences/102.jpg", "influences/103.jpg", "influences/104.jpg", "influences/105.jpg", "influences/106.jpg", "influences/107.jpg", "influences/108.jpg", "influences/109.jpg", "influences/110.jpg", "influences/111.jpg", "influences/112.jpg", "influences/113.jpg", "influences/114.jpg", "influences/115.jpg", "influences/116.jpg", "influences/117.jpg", "influences/118.jpg", "influences/119.jpg", "influences/120.jpg", "influences/121.jpg", "influences/122.jpg", "influences/123.jpg", "influences/124.jpg", "influences/125.jpg", "influences/126.jpg", "influences/127.jpg", "influences/128.jpg", "influences/129.jpg", "influences/130.jpg", "influences/131.jpg", "influences/132.jpg", "influences/133.jpg", "influences/134.jpg", "influences/135.jpg", "influences/136.jpg", "influences/137.jpg", "influences/138.jpg", "influences/139.jpg", "influences/140.jpg", "influences/141.jpg", "influences/142.jpg", "influences/143.jpg", "influences/144.jpg", "influences/145.jpg", "influences/146.jpg", "influences/147.jpg", "influences/148.jpg", "influences/149.jpg", "influences/150.jpg", "influences/151.jpg", "influences/152.webp", "influences/153.webp", "influences/154.jpg", "influences/155.webp", "influences/156.png", "influences/157.webp", "influences/158.webp", "influences/159.jpg", "influences/160.jpg", "influences/161.png", "influences/162.jpg", "influences/163.jpg", "influences/164.jpg", "influences/165.jpg", "influences/166.webp", "influences/167.jpg", "influences/168.jpg", "influences/169.jpg", "influences/170.jpg", "influences/171.jpg", "influences/172.jpg", "influences/173.jpg", "influences/174.webp", "influences/175.jpg", "influences/176.jpg", "influences/177.jpg", "influences/178.jpg", "influences/179.jpg", "influences/180.jpg", "influences/181.jpg", "influences/182.jpg", "influences/183.webp", "influences/184.jpg", "influences/185.webp", "influences/186.webp", "influences/187.jpg", "influences/188.jpg", "influences/189.jpg", "influences/190.jpg", "influences/191.jpg", "influences/192.webp", "influences/193.jpg", "influences/194.jpg", "influences/195.jpg", "influences/196.jpg", "influences/197.jpg", "influences/198.jpg", "influences/199.jpg", "influences/200.jpg", "influences/201.jpg", "influences/203.jpg", "influences/204.jpg", "influences/205.jpg", "influences/206.jpg", "influences/207.jpg", "influences/208.jpg", "influences/209.jpg", "influences/210.jpg", "influences/211.jpg", "influences/212.jpg", "influences/213.jpg", "influences/214.jpg", "influences/215.jpg", "influences/216.jpg", "influences/217.jpg", "influences/218.jpg", "influences/219.jpg", "influences/220.jpg", "influences/221.jpg", "influences/222.jpg", "influences/223.jpg", "influences/224.jpg", "influences/225.jpg", "influences/226.jpg", "influences/227.jpg", "influences/228.jpg", "influences/229.jpg", "influences/230.jpg", "influences/231.jpg", "influences/232.jpg", "influences/233.jpg", "influences/234.jpg", "influences/235.jpg", "influences/236.jpg", "influences/237.jpg", "influences/238.jpg", "influences/239.jpg", "influences/240.jpg", "influences/241.jpg", "influences/242.jpg", "influences/243.jpg", "influences/244.jpg", "influences/245.jpg", "influences/246.jpg", "influences/247.jpg", "influences/248.jpg", "influences/249.jpg", "influences/250.jpg", "influences/251.jpg", "influences/252.jpg", "influences/253.jpg", "influences/254.jpg", "influences/255.jpg", "influences/256.jpg", "influences/257.jpg", "influences/258.jpg", "influences/259.jpg", "influences/260.jpg", "influences/261.jpg", "influences/262.jpg", "influences/263.jpg", "influences/264.jpg", "influences/265.jpg", "influences/266.jpg", "influences/267.jpg", "influences/268.jpg", "influences/269.jpg", "influences/270.jpg", "influences/271.jpg", "influences/272.jpg", "influences/273.jpg", "influences/274.jpg", "influences/275.jpg", "influences/276.jpg", "influences/277.jpg", "influences/278.jpg", "influences/279.jpg", "influences/280.jpg", "influences/281.jpg", "influences/282.avif", "influences/283.webp", "influences/284.webp", "influences/285.jpg", "influences/286.jpg", "influences/287.png", "influences/288.jpg", "influences/289.webp", "influences/290.jpg", "influences/291.jpg", "influences/292.jpg", "influences/293.png", "influences/294.webp", "influences/295.jpg", "influences/296.jpg", "influences/297.webp", "influences/298.webp", "influences/299.jpg", "influences/300.jpg", "influences/301.jpg", "influences/302.jpg", "influences/303.jpg", "influences/304.jpg", "influences/305.webp", "influences/306.png", "influences/307.webp", "influences/308.webp", "influences/309.webp", "influences/310.jpg", "influences/311.jpg", "influences/312.jpg", "influences/313.jpg", "influences/314.jpg", "influences/315.jpg", "influences/316.jpg", "influences/317.jpg", "influences/318.jpg", "influences/319.jpg", "influences/320.jpg", "influences/321.webp", "influences/322.jpg", "influences/323.jpg", "influences/324.jpg", "influences/325.jpg", "influences/326.jpg", "influences/327.jpg", "influences/328.jpeg"];
 // 이미지마다 평균 밝기(0~1, Rec.709 휘도; influences/brightness.json에서 미리 잰 값). 밝은 것만 어둡게 누르는 데 쓴다
 // 방에 다시 들어갈 때 기다리지 않도록 처음에 모든 사진을 미리 받아 풀어(decode) 둔다
 const PRELOADED = [];
 INFLUENCES.forEach(src => { const im = new Image(); im.src = src.replace('influences/', 'influences-s/') + '.jpg'; im.decode?.().catch(() => {}); PRELOADED.push(im); });
-const INFLUENCE_LUM = {"influences/1.webp": [0.494, 0.316], "influences/2.webp": [0.442, 0.275], "influences/3.jpg": [0.671, 0.266], "influences/4.jpg": [0.346, 0.173], "influences/5.jpg": [0.291, 0.236], "influences/6.jpg": [0.28, 0.118], "influences/7.jpg": [0.26, 0.164], "influences/8.webp": [0.706, 0.26], "influences/9.webp": [0.335, 0.192], "influences/10.jpg": [0.532, 0.28], "influences/11.jpg": [0.771, 0.272], "influences/12.jpg": [0.306, 0.246], "influences/13.jpg": [0.091, 0.131], "influences/14.jpg": [0.461, 0.29], "influences/15.jpg": [0.362, 0.282], "influences/16.jpg": [0.422, 0.259], "influences/17.jpg": [0.315, 0.217], "influences/18.jpg": [0.21, 0.212], "influences/19.jpg": [0.324, 0.208], "influences/20.jpg": [0.248, 0.188], "influences/21.jpg": [0.6, 0.173], "influences/22.jpg": [0.485, 0.22], "influences/23.jpg": [0.255, 0.186], "influences/24.jpg": [0.732, 0.172], "influences/25.jpg": [0.373, 0.26], "influences/26.jpg": [0.36, 0.186], "influences/27.jpg": [0.347, 0.209], "influences/28.jpg": [0.2, 0.2], "influences/29.jpg": [0.661, 0.272], "influences/30.jpg": [0.216, 0.139], "influences/31.jpg": [0.194, 0.149], "influences/32.jpg": [0.423, 0.285], "influences/33.jpg": [0.473, 0.23], "influences/34.jpg": [0.42, 0.323], "influences/35.jpg": [0.335, 0.213], "influences/36.jpg": [0.449, 0.176], "influences/37.jpg": [0.543, 0.364], "influences/38.jpg": [0.217, 0.218], "influences/39.jpg": [0.669, 0.22], "influences/40.jpg": [0.295, 0.259], "influences/41.jpg": [0.412, 0.211], "influences/42.jpg": [0.438, 0.268], "influences/43.jpg": [0.384, 0.189], "influences/44.jpg": [0.501, 0.317], "influences/45.jpg": [0.563, 0.283], "influences/46.jpg": [0.438, 0.302], "influences/47.jpg": [0.286, 0.209], "influences/48.jpg": [0.312, 0.179], "influences/49.jpg": [0.522, 0.228], "influences/50.jpg": [0.697, 0.22], "influences/51.jpg": [0.212, 0.177], "influences/52.jpg": [0.281, 0.171], "influences/53.jpg": [0.487, 0.221], "influences/54.jpg": [0.27, 0.135], "influences/55.jpg": [0.572, 0.255], "influences/56.jpg": [0.341, 0.22], "influences/57.jpg": [0.342, 0.212], "influences/58.jpg": [0.276, 0.258], "influences/59.jpg": [0.507, 0.243], "influences/60.jpg": [0.24, 0.224], "influences/61.jpg": [0.395, 0.098], "influences/62.jpg": [0.599, 0.21], "influences/63.jpg": [0.385, 0.214], "influences/64.jpg": [0.33, 0.27], "influences/65.jpg": [0.248, 0.134], "influences/66.jpg": [0.619, 0.186], "influences/67.jpg": [0.444, 0.232], "influences/68.jpg": [0.451, 0.234], "influences/69.jpg": [0.277, 0.169], "influences/70.jpg": [0.457, 0.213], "influences/71.jpg": [0.366, 0.176], "influences/72.jpg": [0.501, 0.169], "influences/73.jpg": [0.398, 0.175], "influences/74.jpg": [0.469, 0.184], "influences/75.jpg": [0.345, 0.15], "influences/76.jpg": [0.354, 0.223], "influences/77.jpg": [0.27, 0.212], "influences/78.jpg": [0.242, 0.13], "influences/79.jpg": [0.178, 0.111], "influences/80.jpg": [0.307, 0.171], "influences/81.jpg": [0.211, 0.223], "influences/82.jpg": [0.29, 0.207], "influences/83.jpg": [0.675, 0.268], "influences/84.jpg": [0.586, 0.201], "influences/85.jpg": [0.283, 0.104], "influences/86.jpg": [0.724, 0.293], "influences/87.jpg": [0.758, 0.214], "influences/88.jpg": [0.46, 0.165], "influences/89.jpg": [0.623, 0.255], "influences/90.jpg": [0.543, 0.199], "influences/91.jpg": [0.398, 0.232], "influences/92.jpg": [0.422, 0.234], "influences/93.jpg": [0.302, 0.209], "influences/94.jpg": [0.54, 0.329], "influences/95.jpg": [0.514, 0.224], "influences/96.jpg": [0.28, 0.177], "influences/97.jpg": [0.179, 0.169], "influences/98.jpg": [0.558, 0.329], "influences/99.jpg": [0.312, 0.175], "influences/100.jpg": [0.311, 0.165], "influences/101.jpg": [0.232, 0.174], "influences/102.jpg": [0.36, 0.172], "influences/103.jpg": [0.513, 0.233], "influences/104.jpg": [0.22, 0.172], "influences/105.jpg": [0.396, 0.243], "influences/106.jpg": [0.353, 0.308], "influences/107.jpg": [0.206, 0.169], "influences/108.jpg": [0.275, 0.192], "influences/109.jpg": [0.382, 0.236], "influences/110.jpg": [0.552, 0.34], "influences/111.jpg": [0.513, 0.346], "influences/112.jpg": [0.223, 0.217], "influences/113.jpg": [0.358, 0.208], "influences/114.jpg": [0.49, 0.274], "influences/115.jpg": [0.438, 0.272], "influences/116.jpg": [0.461, 0.336], "influences/117.jpg": [0.462, 0.065], "influences/118.jpg": [0.421, 0.204], "influences/119.jpg": [0.151, 0.247], "influences/120.jpg": [0.47, 0.298], "influences/121.jpg": [0.475, 0.269], "influences/122.jpg": [0.272, 0.216], "influences/123.jpg": [0.633, 0.309], "influences/124.jpg": [0.358, 0.181], "influences/125.jpg": [0.452, 0.353], "influences/126.jpg": [0.206, 0.222], "influences/127.jpg": [0.182, 0.101], "influences/128.jpg": [0.611, 0.162], "influences/129.jpg": [0.538, 0.199], "influences/130.jpg": [0.206, 0.166], "influences/131.jpg": [0.575, 0.228], "influences/132.jpg": [0.379, 0.177], "influences/133.jpg": [0.242, 0.144], "influences/134.jpg": [0.299, 0.147], "influences/135.jpg": [0.256, 0.195], "influences/136.jpg": [0.545, 0.258], "influences/137.jpg": [0.74, 0.215], "influences/138.jpg": [0.447, 0.218], "influences/139.jpg": [0.191, 0.116], "influences/140.jpg": [0.189, 0.16], "influences/141.jpg": [0.44, 0.232], "influences/142.jpg": [0.539, 0.2], "influences/143.jpg": [0.45, 0.203], "influences/144.jpg": [0.653, 0.22], "influences/145.jpg": [0.618, 0.175], "influences/146.jpg": [0.633, 0.139], "influences/147.jpg": [0.566, 0.206], "influences/148.jpg": [0.548, 0.169], "influences/149.jpg": [0.299, 0.123], "influences/150.jpg": [0.386, 0.108], "influences/151.jpg": [0.701, 0.229], "influences/152.webp": [0.339, 0.237], "influences/153.webp": [0.19, 0.234], "influences/154.jpg": [0.387, 0.196], "influences/155.webp": [0.226, 0.267], "influences/156.png": [0.488, 0.203], "influences/157.webp": [0.404, 0.278], "influences/158.webp": [0.536, 0.348], "influences/159.jpg": [0.384, 0.224], "influences/160.jpg": [0.288, 0.204], "influences/161.png": [0.714, 0.259], "influences/162.jpg": [0.42, 0.267], "influences/163.jpg": [0.503, 0.302], "influences/164.jpg": [0.607, 0.317], "influences/165.jpg": [0.373, 0.296], "influences/166.webp": [0.188, 0.18], "influences/167.jpg": [0.377, 0.232], "influences/168.jpg": [0.26, 0.222], "influences/169.jpg": [0.377, 0.26], "influences/170.jpg": [0.287, 0.277], "influences/171.jpg": [0.247, 0.144], "influences/172.jpg": [0.353, 0.23], "influences/173.jpg": [0.358, 0.152], "influences/174.webp": [0.353, 0.217], "influences/175.jpg": [0.314, 0.229], "influences/176.jpg": [0.179, 0.125], "influences/177.jpg": [0.289, 0.169], "influences/178.jpg": [0.453, 0.308], "influences/179.jpg": [0.384, 0.207], "influences/180.jpg": [0.239, 0.248], "influences/181.jpg": [0.472, 0.182], "influences/182.jpg": [0.444, 0.307], "influences/183.webp": [0.518, 0.298], "influences/184.jpg": [0.338, 0.261], "influences/185.webp": [0.274, 0.173], "influences/186.webp": [0.299, 0.183], "influences/187.jpg": [0.231, 0.256], "influences/188.jpg": [0.488, 0.128], "influences/189.jpg": [0.605, 0.298], "influences/190.jpg": [0.349, 0.138], "influences/191.jpg": [0.45, 0.247], "influences/192.webp": [0.522, 0.359], "influences/193.jpg": [0.377, 0.211], "influences/194.jpg": [0.293, 0.233], "influences/195.jpg": [0.45, 0.188], "influences/196.jpg": [0.321, 0.185], "influences/197.jpg": [0.485, 0.375], "influences/198.jpg": [0.347, 0.168], "influences/199.jpg": [0.654, 0.229], "influences/200.jpg": [0.574, 0.147], "influences/201.jpg": [0.557, 0.17], "influences/202.jpg": [0.456, 0.169], "influences/203.jpg": [0.159, 0.118], "influences/204.jpg": [0.394, 0.18], "influences/205.jpg": [0.496, 0.252], "influences/206.jpg": [0.246, 0.143], "influences/207.jpg": [0.493, 0.251], "influences/208.jpg": [0.57, 0.123], "influences/209.jpg": [0.616, 0.099], "influences/210.jpg": [0.598, 0.19], "influences/211.jpg": [0.637, 0.127], "influences/212.jpg": [0.6, 0.142], "influences/213.jpg": [0.458, 0.171], "influences/214.jpg": [0.254, 0.202], "influences/215.jpg": [0.216, 0.144], "influences/216.jpg": [0.544, 0.266], "influences/217.jpg": [0.588, 0.249], "influences/218.jpg": [0.228, 0.153], "influences/219.jpg": [0.515, 0.289], "influences/220.jpg": [0.357, 0.155], "influences/221.jpg": [0.216, 0.238], "influences/222.jpg": [0.678, 0.111], "influences/223.jpg": [0.255, 0.268], "influences/224.jpg": [0.125, 0.181], "influences/225.jpg": [0.251, 0.305], "influences/226.jpg": [0.277, 0.333], "influences/227.jpg": [0.314, 0.187], "influences/228.jpg": [0.414, 0.358], "influences/229.jpg": [0.709, 0.246], "influences/230.jpg": [0.373, 0.157], "influences/231.jpg": [0.192, 0.128], "influences/232.jpg": [0.294, 0.223], "influences/233.jpg": [0.404, 0.225], "influences/234.jpg": [0.488, 0.245], "influences/235.jpg": [0.456, 0.333], "influences/236.jpg": [0.556, 0.262], "influences/237.jpg": [0.409, 0.267], "influences/238.jpg": [0.365, 0.285], "influences/239.jpg": [0.167, 0.222], "influences/240.jpg": [0.446, 0.303], "influences/241.jpg": [0.431, 0.212], "influences/242.jpg": [0.49, 0.256], "influences/243.jpg": [0.331, 0.209], "influences/244.jpg": [0.389, 0.174], "influences/245.jpg": [0.391, 0.235], "influences/246.jpg": [0.486, 0.254], "influences/247.jpg": [0.342, 0.189], "influences/248.jpg": [0.316, 0.328], "influences/249.jpg": [0.388, 0.191], "influences/250.jpg": [0.407, 0.313], "influences/251.jpg": [0.499, 0.271], "influences/252.jpg": [0.308, 0.146], "influences/253.jpg": [0.393, 0.279], "influences/254.jpg": [0.636, 0.216], "influences/255.jpg": [0.731, 0.209], "influences/256.jpg": [0.372, 0.249], "influences/257.jpg": [0.567, 0.185], "influences/258.jpg": [0.502, 0.227], "influences/259.jpg": [0.438, 0.24], "influences/260.jpg": [0.208, 0.189], "influences/261.jpg": [0.4, 0.218], "influences/262.jpg": [0.128, 0.154], "influences/263.jpg": [0.673, 0.296], "influences/264.jpg": [0.488, 0.256], "influences/265.jpg": [0.543, 0.157], "influences/266.jpg": [0.292, 0.281], "influences/267.jpg": [0.329, 0.141], "influences/268.jpg": [0.386, 0.181], "influences/269.jpg": [0.516, 0.248], "influences/270.jpg": [0.445, 0.289], "influences/271.jpg": [0.37, 0.278], "influences/272.jpg": [0.193, 0.171], "influences/273.jpg": [0.14, 0.089], "influences/274.jpg": [0.224, 0.158], "influences/275.jpg": [0.528, 0.144], "influences/276.jpg": [0.382, 0.224], "influences/277.jpg": [0.567, 0.253], "influences/278.jpg": [0.269, 0.277], "influences/279.jpg": [0.247, 0.125], "influences/280.jpg": [0.442, 0.223], "influences/281.jpg": [0.283, 0.23], "influences/282.avif": [0.459, 0.177], "influences/283.webp": [0.521, 0.243], "influences/284.webp": [0.259, 0.28], "influences/285.jpg": [0.531, 0.344], "influences/286.jpg": [0.488, 0.368], "influences/287.png": [0.407, 0.231], "influences/288.jpg": [0.377, 0.243], "influences/289.webp": [0.49, 0.381], "influences/290.jpg": [0.438, 0.182], "influences/291.jpg": [0.346, 0.17], "influences/292.jpg": [0.272, 0.168], "influences/293.png": [0.265, 0.124], "influences/294.webp": [0.449, 0.158], "influences/295.jpg": [0.694, 0.243], "influences/296.jpg": [0.207, 0.065], "influences/297.webp": [0.209, 0.084], "influences/298.webp": [0.152, 0.071], "influences/299.jpg": [0.526, 0.315], "influences/300.jpg": [0.258, 0.09], "influences/301.jpg": [0.178, 0.108], "influences/302.jpg": [0.239, 0.064], "influences/303.jpg": [0.211, 0.149], "influences/304.jpg": [0.2, 0.173], "influences/305.webp": [0.123, 0.103], "influences/306.png": [0.427, 0.176], "influences/307.webp": [0.668, 0.253], "influences/308.webp": [0.301, 0.246], "influences/309.webp": [0.491, 0.312], "influences/310.jpg": [0.289, 0.168], "influences/311.jpg": [0.718, 0.177], "influences/312.jpg": [0.415, 0.185], "influences/313.jpg": [0.321, 0.136], "influences/314.jpg": [0.411, 0.224], "influences/315.jpg": [0.52, 0.196], "influences/316.jpg": [0.568, 0.334], "influences/317.jpg": [0.417, 0.134], "influences/318.jpg": [0.46, 0.212], "influences/319.jpg": [0.482, 0.194]};   // [평균 밝기, 명암 차(표준편차)]
+const INFLUENCE_LUM = {"influences/1.webp": [0.494, 0.316], "influences/2.webp": [0.442, 0.275], "influences/3.jpg": [0.671, 0.266], "influences/4.jpg": [0.346, 0.173], "influences/5.jpg": [0.291, 0.236], "influences/6.jpg": [0.28, 0.118], "influences/7.jpg": [0.26, 0.164], "influences/8.webp": [0.706, 0.26], "influences/9.webp": [0.335, 0.192], "influences/10.jpg": [0.532, 0.28], "influences/11.jpg": [0.771, 0.272], "influences/12.jpg": [0.306, 0.246], "influences/13.jpg": [0.091, 0.131], "influences/14.jpg": [0.461, 0.29], "influences/15.jpg": [0.362, 0.282], "influences/16.jpg": [0.422, 0.259], "influences/17.jpg": [0.315, 0.217], "influences/18.jpg": [0.21, 0.212], "influences/19.jpg": [0.324, 0.208], "influences/20.jpg": [0.248, 0.188], "influences/21.jpg": [0.6, 0.173], "influences/22.jpg": [0.485, 0.22], "influences/23.jpg": [0.255, 0.186], "influences/24.jpg": [0.732, 0.172], "influences/25.jpg": [0.373, 0.26], "influences/26.jpg": [0.36, 0.186], "influences/27.jpg": [0.347, 0.209], "influences/28.jpg": [0.2, 0.2], "influences/29.jpg": [0.661, 0.272], "influences/30.jpg": [0.216, 0.139], "influences/31.jpg": [0.194, 0.149], "influences/32.jpg": [0.423, 0.285], "influences/33.jpg": [0.473, 0.23], "influences/34.jpg": [0.42, 0.323], "influences/35.jpg": [0.335, 0.213], "influences/36.jpg": [0.449, 0.176], "influences/37.jpg": [0.543, 0.364], "influences/38.jpg": [0.217, 0.218], "influences/39.jpg": [0.669, 0.22], "influences/40.jpg": [0.295, 0.259], "influences/41.jpg": [0.412, 0.211], "influences/42.jpg": [0.438, 0.268], "influences/43.jpg": [0.384, 0.189], "influences/44.jpg": [0.501, 0.317], "influences/45.jpg": [0.563, 0.283], "influences/46.jpg": [0.438, 0.302], "influences/47.jpg": [0.286, 0.209], "influences/48.jpg": [0.312, 0.179], "influences/49.jpg": [0.522, 0.228], "influences/50.jpg": [0.697, 0.22], "influences/51.jpg": [0.212, 0.177], "influences/52.jpg": [0.281, 0.171], "influences/53.jpg": [0.487, 0.221], "influences/54.jpg": [0.27, 0.135], "influences/55.jpg": [0.572, 0.255], "influences/56.jpg": [0.341, 0.22], "influences/57.jpg": [0.342, 0.212], "influences/58.jpg": [0.276, 0.258], "influences/59.jpg": [0.507, 0.243], "influences/60.jpg": [0.24, 0.224], "influences/61.jpg": [0.395, 0.098], "influences/62.jpg": [0.599, 0.21], "influences/63.jpg": [0.385, 0.214], "influences/64.jpg": [0.33, 0.27], "influences/65.jpg": [0.248, 0.134], "influences/66.jpg": [0.619, 0.186], "influences/67.jpg": [0.444, 0.232], "influences/68.jpg": [0.451, 0.234], "influences/69.jpg": [0.277, 0.169], "influences/70.jpg": [0.457, 0.213], "influences/71.jpg": [0.366, 0.176], "influences/72.jpg": [0.501, 0.169], "influences/73.jpg": [0.398, 0.175], "influences/74.jpg": [0.469, 0.184], "influences/75.jpg": [0.345, 0.15], "influences/76.jpg": [0.354, 0.223], "influences/77.jpg": [0.27, 0.212], "influences/78.jpg": [0.242, 0.13], "influences/79.jpg": [0.178, 0.111], "influences/80.jpg": [0.307, 0.171], "influences/81.jpg": [0.211, 0.223], "influences/82.jpg": [0.29, 0.207], "influences/83.jpg": [0.675, 0.268], "influences/84.jpg": [0.586, 0.201], "influences/85.jpg": [0.283, 0.104], "influences/86.jpg": [0.724, 0.293], "influences/87.jpg": [0.758, 0.214], "influences/88.jpg": [0.46, 0.165], "influences/89.jpg": [0.623, 0.255], "influences/90.jpg": [0.543, 0.199], "influences/91.jpg": [0.398, 0.232], "influences/92.jpg": [0.422, 0.234], "influences/93.jpg": [0.302, 0.209], "influences/94.jpg": [0.54, 0.329], "influences/95.jpg": [0.514, 0.224], "influences/96.jpg": [0.28, 0.177], "influences/97.jpg": [0.179, 0.169], "influences/98.jpg": [0.558, 0.329], "influences/99.jpg": [0.312, 0.175], "influences/100.jpg": [0.311, 0.165], "influences/101.jpg": [0.232, 0.174], "influences/102.jpg": [0.36, 0.172], "influences/103.jpg": [0.513, 0.233], "influences/104.jpg": [0.22, 0.172], "influences/105.jpg": [0.396, 0.243], "influences/106.jpg": [0.353, 0.308], "influences/107.jpg": [0.206, 0.169], "influences/108.jpg": [0.275, 0.192], "influences/109.jpg": [0.382, 0.236], "influences/110.jpg": [0.552, 0.34], "influences/111.jpg": [0.513, 0.346], "influences/112.jpg": [0.223, 0.217], "influences/113.jpg": [0.358, 0.208], "influences/114.jpg": [0.49, 0.274], "influences/115.jpg": [0.438, 0.272], "influences/116.jpg": [0.461, 0.336], "influences/117.jpg": [0.462, 0.065], "influences/118.jpg": [0.421, 0.204], "influences/119.jpg": [0.151, 0.247], "influences/120.jpg": [0.47, 0.298], "influences/121.jpg": [0.475, 0.269], "influences/122.jpg": [0.272, 0.216], "influences/123.jpg": [0.633, 0.309], "influences/124.jpg": [0.358, 0.181], "influences/125.jpg": [0.452, 0.353], "influences/126.jpg": [0.206, 0.222], "influences/127.jpg": [0.182, 0.101], "influences/128.jpg": [0.611, 0.162], "influences/129.jpg": [0.538, 0.199], "influences/130.jpg": [0.206, 0.166], "influences/131.jpg": [0.575, 0.228], "influences/132.jpg": [0.379, 0.177], "influences/133.jpg": [0.242, 0.144], "influences/134.jpg": [0.299, 0.147], "influences/135.jpg": [0.256, 0.195], "influences/136.jpg": [0.545, 0.258], "influences/137.jpg": [0.74, 0.215], "influences/138.jpg": [0.447, 0.218], "influences/139.jpg": [0.191, 0.116], "influences/140.jpg": [0.189, 0.16], "influences/141.jpg": [0.44, 0.232], "influences/142.jpg": [0.539, 0.2], "influences/143.jpg": [0.45, 0.203], "influences/144.jpg": [0.653, 0.22], "influences/145.jpg": [0.618, 0.175], "influences/146.jpg": [0.633, 0.139], "influences/147.jpg": [0.566, 0.206], "influences/148.jpg": [0.548, 0.169], "influences/149.jpg": [0.299, 0.123], "influences/150.jpg": [0.386, 0.108], "influences/151.jpg": [0.701, 0.229], "influences/152.webp": [0.339, 0.237], "influences/153.webp": [0.19, 0.234], "influences/154.jpg": [0.387, 0.196], "influences/155.webp": [0.226, 0.267], "influences/156.png": [0.488, 0.203], "influences/157.webp": [0.404, 0.278], "influences/158.webp": [0.536, 0.348], "influences/159.jpg": [0.384, 0.224], "influences/160.jpg": [0.288, 0.204], "influences/161.png": [0.714, 0.259], "influences/162.jpg": [0.42, 0.267], "influences/163.jpg": [0.503, 0.302], "influences/164.jpg": [0.607, 0.317], "influences/165.jpg": [0.373, 0.296], "influences/166.webp": [0.188, 0.18], "influences/167.jpg": [0.377, 0.232], "influences/168.jpg": [0.26, 0.222], "influences/169.jpg": [0.377, 0.26], "influences/170.jpg": [0.287, 0.277], "influences/171.jpg": [0.247, 0.144], "influences/172.jpg": [0.353, 0.23], "influences/173.jpg": [0.358, 0.152], "influences/174.webp": [0.353, 0.217], "influences/175.jpg": [0.314, 0.229], "influences/176.jpg": [0.179, 0.125], "influences/177.jpg": [0.289, 0.169], "influences/178.jpg": [0.453, 0.308], "influences/179.jpg": [0.384, 0.207], "influences/180.jpg": [0.239, 0.248], "influences/181.jpg": [0.472, 0.182], "influences/182.jpg": [0.444, 0.307], "influences/183.webp": [0.518, 0.298], "influences/184.jpg": [0.338, 0.261], "influences/185.webp": [0.274, 0.173], "influences/186.webp": [0.299, 0.183], "influences/187.jpg": [0.231, 0.256], "influences/188.jpg": [0.488, 0.128], "influences/189.jpg": [0.605, 0.298], "influences/190.jpg": [0.349, 0.138], "influences/191.jpg": [0.45, 0.247], "influences/192.webp": [0.522, 0.359], "influences/193.jpg": [0.377, 0.211], "influences/194.jpg": [0.293, 0.233], "influences/195.jpg": [0.45, 0.188], "influences/196.jpg": [0.321, 0.185], "influences/197.jpg": [0.485, 0.375], "influences/198.jpg": [0.347, 0.168], "influences/199.jpg": [0.654, 0.229], "influences/200.jpg": [0.574, 0.147], "influences/201.jpg": [0.557, 0.17], "influences/203.jpg": [0.159, 0.118], "influences/204.jpg": [0.394, 0.18], "influences/205.jpg": [0.496, 0.252], "influences/206.jpg": [0.246, 0.143], "influences/207.jpg": [0.493, 0.251], "influences/208.jpg": [0.57, 0.123], "influences/209.jpg": [0.616, 0.099], "influences/210.jpg": [0.598, 0.19], "influences/211.jpg": [0.637, 0.127], "influences/212.jpg": [0.6, 0.142], "influences/213.jpg": [0.458, 0.171], "influences/214.jpg": [0.254, 0.202], "influences/215.jpg": [0.216, 0.144], "influences/216.jpg": [0.544, 0.266], "influences/217.jpg": [0.588, 0.249], "influences/218.jpg": [0.228, 0.153], "influences/219.jpg": [0.515, 0.289], "influences/220.jpg": [0.357, 0.155], "influences/221.jpg": [0.216, 0.238], "influences/222.jpg": [0.678, 0.111], "influences/223.jpg": [0.255, 0.268], "influences/224.jpg": [0.125, 0.181], "influences/225.jpg": [0.251, 0.305], "influences/226.jpg": [0.277, 0.333], "influences/227.jpg": [0.314, 0.187], "influences/228.jpg": [0.414, 0.358], "influences/229.jpg": [0.709, 0.246], "influences/230.jpg": [0.373, 0.157], "influences/231.jpg": [0.192, 0.128], "influences/232.jpg": [0.294, 0.223], "influences/233.jpg": [0.404, 0.225], "influences/234.jpg": [0.488, 0.245], "influences/235.jpg": [0.456, 0.333], "influences/236.jpg": [0.556, 0.262], "influences/237.jpg": [0.409, 0.267], "influences/238.jpg": [0.365, 0.285], "influences/239.jpg": [0.167, 0.222], "influences/240.jpg": [0.446, 0.303], "influences/241.jpg": [0.431, 0.212], "influences/242.jpg": [0.49, 0.256], "influences/243.jpg": [0.331, 0.209], "influences/244.jpg": [0.389, 0.174], "influences/245.jpg": [0.391, 0.235], "influences/246.jpg": [0.486, 0.254], "influences/247.jpg": [0.342, 0.189], "influences/248.jpg": [0.316, 0.328], "influences/249.jpg": [0.388, 0.191], "influences/250.jpg": [0.407, 0.313], "influences/251.jpg": [0.499, 0.271], "influences/252.jpg": [0.308, 0.146], "influences/253.jpg": [0.393, 0.279], "influences/254.jpg": [0.636, 0.216], "influences/255.jpg": [0.731, 0.209], "influences/256.jpg": [0.372, 0.249], "influences/257.jpg": [0.567, 0.185], "influences/258.jpg": [0.502, 0.227], "influences/259.jpg": [0.438, 0.24], "influences/260.jpg": [0.208, 0.189], "influences/261.jpg": [0.4, 0.218], "influences/262.jpg": [0.128, 0.154], "influences/263.jpg": [0.673, 0.296], "influences/264.jpg": [0.488, 0.256], "influences/265.jpg": [0.543, 0.157], "influences/266.jpg": [0.292, 0.281], "influences/267.jpg": [0.329, 0.141], "influences/268.jpg": [0.386, 0.181], "influences/269.jpg": [0.516, 0.248], "influences/270.jpg": [0.445, 0.289], "influences/271.jpg": [0.37, 0.278], "influences/272.jpg": [0.193, 0.171], "influences/273.jpg": [0.14, 0.089], "influences/274.jpg": [0.224, 0.158], "influences/275.jpg": [0.528, 0.144], "influences/276.jpg": [0.382, 0.224], "influences/277.jpg": [0.567, 0.253], "influences/278.jpg": [0.269, 0.277], "influences/279.jpg": [0.247, 0.125], "influences/280.jpg": [0.442, 0.223], "influences/281.jpg": [0.283, 0.23], "influences/282.avif": [0.459, 0.177], "influences/283.webp": [0.521, 0.243], "influences/284.webp": [0.259, 0.28], "influences/285.jpg": [0.531, 0.344], "influences/286.jpg": [0.488, 0.368], "influences/287.png": [0.407, 0.231], "influences/288.jpg": [0.377, 0.243], "influences/289.webp": [0.49, 0.381], "influences/290.jpg": [0.438, 0.182], "influences/291.jpg": [0.346, 0.17], "influences/292.jpg": [0.272, 0.168], "influences/293.png": [0.265, 0.124], "influences/294.webp": [0.449, 0.158], "influences/295.jpg": [0.694, 0.243], "influences/296.jpg": [0.207, 0.065], "influences/297.webp": [0.209, 0.084], "influences/298.webp": [0.152, 0.071], "influences/299.jpg": [0.526, 0.315], "influences/300.jpg": [0.258, 0.09], "influences/301.jpg": [0.178, 0.108], "influences/302.jpg": [0.239, 0.064], "influences/303.jpg": [0.211, 0.149], "influences/304.jpg": [0.2, 0.173], "influences/305.webp": [0.123, 0.103], "influences/306.png": [0.427, 0.176], "influences/307.webp": [0.668, 0.253], "influences/308.webp": [0.301, 0.246], "influences/309.webp": [0.491, 0.312], "influences/310.jpg": [0.289, 0.168], "influences/311.jpg": [0.718, 0.177], "influences/312.jpg": [0.415, 0.185], "influences/313.jpg": [0.321, 0.136], "influences/314.jpg": [0.411, 0.224], "influences/315.jpg": [0.52, 0.196], "influences/316.jpg": [0.568, 0.334], "influences/317.jpg": [0.417, 0.134], "influences/318.jpg": [0.46, 0.212], "influences/319.jpg": [0.482, 0.194], "influences/320.jpg": [0.208, 0.125], "influences/321.webp": [0.599, 0.245], "influences/322.jpg": [0.894, 0.145], "influences/323.jpg": [0.326, 0.111], "influences/324.jpg": [0.238, 0.33], "influences/325.jpg": [0.471, 0.296], "influences/326.jpg": [0.438, 0.254], "influences/327.jpg": [0.723, 0.219], "influences/328.jpeg": [0.894, 0.094]};   // [평균 밝기, 명암 차(표준편차)]
 const INFLUENCE_LUM_SQ = {"influences/1.webp": 0.508, "influences/2.webp": 0.438, "influences/3.jpg": 0.63, "influences/4.jpg": 0.359, "influences/5.jpg": 0.3, "influences/6.jpg": 0.284, "influences/7.jpg": 0.261, "influences/8.webp": 0.692, "influences/9.webp": 0.357, "influences/10.jpg": 0.597, "influences/11.jpg": 0.776, "influences/12.jpg": 0.338, "influences/13.jpg": 0.085, "influences/14.jpg": 0.402, "influences/15.jpg": 0.391, "influences/16.jpg": 0.451, "influences/17.jpg": 0.334, "influences/18.jpg": 0.222, "influences/19.jpg": 0.326, "influences/20.jpg": 0.306, "influences/21.jpg": 0.587, "influences/22.jpg": 0.532, "influences/23.jpg": 0.272, "influences/24.jpg": 0.703, "influences/25.jpg": 0.462, "influences/26.jpg": 0.385, "influences/27.jpg": 0.342, "influences/28.jpg": 0.198, "influences/29.jpg": 0.65, "influences/30.jpg": 0.212, "influences/31.jpg": 0.205, "influences/32.jpg": 0.441, "influences/33.jpg": 0.53, "influences/34.jpg": 0.457, "influences/35.jpg": 0.415, "influences/36.jpg": 0.447, "influences/37.jpg": 0.75, "influences/38.jpg": 0.25, "influences/39.jpg": 0.643, "influences/40.jpg": 0.31, "influences/41.jpg": 0.371, "influences/42.jpg": 0.338, "influences/43.jpg": 0.485, "influences/44.jpg": 0.488, "influences/45.jpg": 0.465, "influences/46.jpg": 0.491, "influences/47.jpg": 0.299, "influences/48.jpg": 0.354, "influences/49.jpg": 0.515, "influences/50.jpg": 0.623, "influences/51.jpg": 0.203, "influences/52.jpg": 0.309, "influences/53.jpg": 0.605, "influences/54.jpg": 0.304, "influences/55.jpg": 0.585, "influences/56.jpg": 0.331, "influences/57.jpg": 0.382, "influences/58.jpg": 0.356, "influences/59.jpg": 0.508, "influences/60.jpg": 0.329, "influences/61.jpg": 0.357, "influences/62.jpg": 0.599, "influences/63.jpg": 0.407, "influences/64.jpg": 0.341, "influences/65.jpg": 0.274, "influences/66.jpg": 0.645, "influences/67.jpg": 0.411, "influences/68.jpg": 0.469, "influences/69.jpg": 0.266, "influences/70.jpg": 0.44, "influences/71.jpg": 0.395, "influences/72.jpg": 0.534, "influences/73.jpg": 0.438, "influences/74.jpg": 0.444, "influences/75.jpg": 0.386, "influences/76.jpg": 0.329, "influences/77.jpg": 0.317, "influences/78.jpg": 0.232, "influences/79.jpg": 0.186, "influences/80.jpg": 0.326, "influences/81.jpg": 0.24, "influences/82.jpg": 0.287, "influences/83.jpg": 0.682, "influences/84.jpg": 0.527, "influences/85.jpg": 0.258, "influences/86.jpg": 0.696, "influences/87.jpg": 0.718, "influences/88.jpg": 0.449, "influences/89.jpg": 0.63, "influences/90.jpg": 0.518, "influences/91.jpg": 0.401, "influences/92.jpg": 0.425, "influences/93.jpg": 0.313, "influences/94.jpg": 0.578, "influences/95.jpg": 0.517, "influences/96.jpg": 0.299, "influences/97.jpg": 0.176, "influences/98.jpg": 0.601, "influences/99.jpg": 0.342, "influences/100.jpg": 0.318, "influences/101.jpg": 0.267, "influences/102.jpg": 0.351, "influences/103.jpg": 0.49, "influences/104.jpg": 0.223, "influences/105.jpg": 0.378, "influences/106.jpg": 0.347, "influences/107.jpg": 0.171, "influences/108.jpg": 0.332, "influences/109.jpg": 0.441, "influences/110.jpg": 0.562, "influences/111.jpg": 0.481, "influences/112.jpg": 0.271, "influences/113.jpg": 0.369, "influences/114.jpg": 0.486, "influences/115.jpg": 0.485, "influences/116.jpg": 0.451, "influences/117.jpg": 0.466, "influences/118.jpg": 0.478, "influences/119.jpg": 0.233, "influences/120.jpg": 0.402, "influences/121.jpg": 0.443, "influences/122.jpg": 0.314, "influences/123.jpg": 0.576, "influences/124.jpg": 0.368, "influences/125.jpg": 0.446, "influences/126.jpg": 0.243, "influences/127.jpg": 0.205, "influences/128.jpg": 0.602, "influences/129.jpg": 0.533, "influences/130.jpg": 0.238, "influences/131.jpg": 0.622, "influences/132.jpg": 0.439, "influences/133.jpg": 0.266, "influences/134.jpg": 0.272, "influences/135.jpg": 0.31, "influences/136.jpg": 0.504, "influences/137.jpg": 0.756, "influences/138.jpg": 0.45, "influences/139.jpg": 0.204, "influences/140.jpg": 0.202, "influences/141.jpg": 0.484, "influences/142.jpg": 0.551, "influences/143.jpg": 0.448, "influences/144.jpg": 0.65, "influences/145.jpg": 0.672, "influences/146.jpg": 0.609, "influences/147.jpg": 0.553, "influences/148.jpg": 0.528, "influences/149.jpg": 0.271, "influences/150.jpg": 0.374, "influences/151.jpg": 0.734, "influences/152.webp": 0.363, "influences/153.webp": 0.225, "influences/154.jpg": 0.362, "influences/155.webp": 0.286, "influences/156.png": 0.559, "influences/157.webp": 0.47, "influences/158.webp": 0.505, "influences/159.jpg": 0.386, "influences/160.jpg": 0.327, "influences/161.png": 0.751};   // 화면에 실제로 보이는 가운데 정사각형 부분의 평균 밝기 (center/cover로 잘린 모습)
-const INFLUENCE_LUM_Q = {"influences/1.webp": [0.286, 0.725], "influences/2.webp": [0.212, 0.655], "influences/3.jpg": [0.376, 0.875], "influences/4.jpg": [0.216, 0.482], "influences/5.jpg": [0.133, 0.486], "influences/6.jpg": [0.18, 0.345], "influences/7.jpg": [0.153, 0.373], "influences/8.webp": [0.471, 1.0], "influences/9.webp": [0.224, 0.459], "influences/10.jpg": [0.416, 0.8], "influences/11.jpg": [0.588, 0.961], "influences/12.jpg": [0.161, 0.494], "influences/13.jpg": [0.024, 0.114], "influences/14.jpg": [0.161, 0.616], "influences/15.jpg": [0.188, 0.631], "influences/16.jpg": [0.275, 0.639], "influences/17.jpg": [0.133, 0.486], "influences/18.jpg": [0.082, 0.318], "influences/19.jpg": [0.208, 0.482], "influences/20.jpg": [0.192, 0.424], "influences/21.jpg": [0.533, 0.671], "influences/22.jpg": [0.443, 0.627], "influences/23.jpg": [0.125, 0.404], "influences/24.jpg": [0.608, 0.839], "influences/25.jpg": [0.243, 0.643], "influences/26.jpg": [0.278, 0.51], "influences/27.jpg": [0.176, 0.51], "influences/28.jpg": [0.051, 0.306], "influences/29.jpg": [0.447, 0.867], "influences/30.jpg": [0.129, 0.263], "influences/31.jpg": [0.086, 0.333], "influences/32.jpg": [0.325, 0.663], "influences/33.jpg": [0.404, 0.651], "influences/34.jpg": [0.267, 0.678], "influences/35.jpg": [0.212, 0.616], "influences/36.jpg": [0.341, 0.549], "influences/37.jpg": [0.608, 0.878], "influences/38.jpg": [0.114, 0.318], "influences/39.jpg": [0.576, 0.804], "influences/40.jpg": [0.114, 0.498], "influences/41.jpg": [0.196, 0.592], "influences/42.jpg": [0.118, 0.525], "influences/43.jpg": [0.373, 0.573], "influences/44.jpg": [0.082, 0.69], "influences/45.jpg": [0.286, 0.639], "influences/46.jpg": [0.204, 0.725], "influences/47.jpg": [0.157, 0.408], "influences/48.jpg": [0.184, 0.522], "influences/49.jpg": [0.349, 0.714], "influences/50.jpg": [0.384, 0.773], "influences/51.jpg": [0.106, 0.243], "influences/52.jpg": [0.212, 0.384], "influences/53.jpg": [0.533, 0.69], "influences/54.jpg": [0.184, 0.392], "influences/55.jpg": [0.431, 0.761], "influences/56.jpg": [0.165, 0.451], "influences/57.jpg": [0.22, 0.541], "influences/58.jpg": [0.094, 0.635], "influences/59.jpg": [0.337, 0.69], "influences/60.jpg": [0.169, 0.533], "influences/61.jpg": [0.271, 0.42], "influences/62.jpg": [0.478, 0.729], "influences/63.jpg": [0.255, 0.533], "influences/64.jpg": [0.106, 0.545], "influences/65.jpg": [0.184, 0.325], "influences/66.jpg": [0.639, 0.71], "influences/67.jpg": [0.255, 0.482], "influences/68.jpg": [0.278, 0.631], "influences/69.jpg": [0.169, 0.373], "influences/70.jpg": [0.314, 0.565], "influences/71.jpg": [0.243, 0.498], "influences/72.jpg": [0.451, 0.612], "influences/73.jpg": [0.353, 0.529], "influences/74.jpg": [0.345, 0.514], "influences/75.jpg": [0.278, 0.478], "influences/76.jpg": [0.192, 0.471], "influences/77.jpg": [0.102, 0.545], "influences/78.jpg": [0.153, 0.306], "influences/79.jpg": [0.075, 0.282], "influences/80.jpg": [0.243, 0.424], "influences/81.jpg": [0.078, 0.345], "influences/82.jpg": [0.137, 0.365], "influences/83.jpg": [0.549, 0.855], "influences/84.jpg": [0.467, 0.631], "influences/85.jpg": [0.2, 0.314], "influences/86.jpg": [0.435, 0.984], "influences/87.jpg": [0.569, 0.878], "influences/88.jpg": [0.325, 0.596], "influences/89.jpg": [0.471, 0.808], "influences/90.jpg": [0.337, 0.671], "influences/91.jpg": [0.251, 0.58], "influences/92.jpg": [0.243, 0.592], "influences/93.jpg": [0.161, 0.463], "influences/94.jpg": [0.275, 0.875], "influences/95.jpg": [0.392, 0.667], "influences/96.jpg": [0.2, 0.376], "influences/97.jpg": [0.071, 0.231], "influences/98.jpg": [0.318, 0.914], "influences/99.jpg": [0.247, 0.439], "influences/100.jpg": [0.176, 0.427], "influences/101.jpg": [0.161, 0.322], "influences/102.jpg": [0.271, 0.486], "influences/103.jpg": [0.318, 0.655], "influences/104.jpg": [0.118, 0.243], "influences/105.jpg": [0.145, 0.569], "influences/106.jpg": [0.102, 0.533], "influences/107.jpg": [0.059, 0.247], "influences/108.jpg": [0.118, 0.502], "influences/109.jpg": [0.298, 0.584], "influences/110.jpg": [0.263, 0.843], "influences/111.jpg": [0.216, 0.78], "influences/112.jpg": [0.094, 0.365], "influences/113.jpg": [0.192, 0.51], "influences/114.jpg": [0.294, 0.733], "influences/115.jpg": [0.286, 0.682], "influences/116.jpg": [0.161, 0.753], "influences/117.jpg": [0.42, 0.498], "influences/118.jpg": [0.31, 0.639], "influences/119.jpg": [0.031, 0.361], "influences/120.jpg": [0.212, 0.545], "influences/121.jpg": [0.29, 0.6], "influences/122.jpg": [0.188, 0.431], "influences/123.jpg": [0.329, 0.761], "influences/124.jpg": [0.263, 0.431], "influences/125.jpg": [0.255, 0.635], "influences/126.jpg": [0.082, 0.38], "influences/127.jpg": [0.125, 0.306], "influences/128.jpg": [0.541, 0.69], "influences/129.jpg": [0.424, 0.69], "influences/130.jpg": [0.122, 0.325], "influences/131.jpg": [0.529, 0.784], "influences/132.jpg": [0.333, 0.506], "influences/133.jpg": [0.173, 0.353], "influences/134.jpg": [0.184, 0.345], "influences/135.jpg": [0.141, 0.478], "influences/136.jpg": [0.353, 0.635], "influences/137.jpg": [0.608, 0.937], "influences/138.jpg": [0.318, 0.573], "influences/139.jpg": [0.122, 0.282], "influences/140.jpg": [0.063, 0.302], "influences/141.jpg": [0.333, 0.631], "influences/142.jpg": [0.4, 0.737], "influences/143.jpg": [0.345, 0.573], "influences/144.jpg": [0.51, 0.792], "influences/145.jpg": [0.592, 0.784], "influences/146.jpg": [0.478, 0.706], "influences/147.jpg": [0.412, 0.71], "influences/148.jpg": [0.416, 0.655], "influences/149.jpg": [0.212, 0.322], "influences/150.jpg": [0.302, 0.439], "influences/151.jpg": [0.616, 0.863], "influences/152.webp": [0.157, 0.549], "influences/153.webp": [0.0, 0.392], "influences/154.jpg": [0.2, 0.467], "influences/155.webp": [0.047, 0.498], "influences/156.png": [0.412, 0.729], "influences/157.webp": [0.231, 0.765], "influences/158.webp": [0.235, 0.929], "influences/159.jpg": [0.212, 0.565], "influences/160.jpg": [0.184, 0.435], "influences/161.png": [0.557, 0.996], "influences/162.jpg": [0.177, 0.635], "influences/163.jpg": [0.283, 0.709], "influences/164.jpg": [0.357, 0.816], "influences/165.jpg": [0.191, 0.49], "influences/166.webp": [0.127, 0.21], "influences/167.jpg": [0.286, 0.455], "influences/168.jpg": [0.154, 0.322], "influences/169.jpg": [0.235, 0.471], "influences/170.jpg": [0.082, 0.441], "influences/171.jpg": [0.182, 0.29], "influences/172.jpg": [0.177, 0.507], "influences/173.jpg": [0.273, 0.446], "influences/174.webp": [0.278, 0.405], "influences/175.jpg": [0.223, 0.37], "influences/176.jpg": [0.127, 0.208], "influences/177.jpg": [0.218, 0.355], "influences/178.jpg": [0.283, 0.589], "influences/179.jpg": [0.263, 0.476], "influences/180.jpg": [0.048, 0.374], "influences/181.jpg": [0.371, 0.566], "influences/182.jpg": [0.228, 0.643], "influences/183.webp": [0.404, 0.611], "influences/184.jpg": [0.198, 0.475], "influences/185.webp": [0.175, 0.358], "influences/186.webp": [0.169, 0.368], "influences/187.jpg": [0.095, 0.35], "influences/188.jpg": [0.465, 0.484], "influences/189.jpg": [0.428, 0.761], "influences/190.jpg": [0.289, 0.412], "influences/191.jpg": [0.234, 0.656], "influences/192.webp": [0.357, 0.697], "influences/193.jpg": [0.278, 0.462], "influences/194.jpg": [0.202, 0.363], "influences/195.jpg": [0.367, 0.501], "influences/196.jpg": [0.254, 0.395], "influences/197.jpg": [0.196, 0.821], "influences/198.jpg": [0.271, 0.418], "influences/199.jpg": [0.573, 0.738], "influences/200.jpg": [0.504, 0.669], "influences/201.jpg": [0.479, 0.632], "influences/202.jpg": [0.389, 0.515], "influences/203.jpg": [0.107, 0.18], "influences/204.jpg": [0.312, 0.421], "influences/205.jpg": [0.377, 0.606], "influences/206.jpg": [0.18, 0.285], "influences/207.jpg": [0.288, 0.659], "influences/208.jpg": [0.527, 0.613], "influences/209.jpg": [0.58, 0.655], "influences/210.jpg": [0.472, 0.673], "influences/211.jpg": [0.594, 0.665], "influences/212.jpg": [0.531, 0.653], "influences/213.jpg": [0.375, 0.519], "influences/214.jpg": [0.193, 0.265], "influences/215.jpg": [0.144, 0.29], "influences/216.jpg": [0.486, 0.607], "influences/217.jpg": [0.428, 0.734], "influences/218.jpg": [0.176, 0.237], "influences/219.jpg": [0.352, 0.676], "influences/220.jpg": [0.295, 0.406], "influences/221.jpg": [0.08, 0.309], "influences/222.jpg": [0.644, 0.717], "influences/223.jpg": [0.119, 0.256], "influences/224.jpg": [0.046, 0.161], "influences/225.jpg": [0.084, 0.329], "influences/226.jpg": [0.064, 0.489], "influences/227.jpg": [0.214, 0.372], "influences/228.jpg": [0.215, 0.591], "influences/229.jpg": [0.519, 0.884], "influences/230.jpg": [0.307, 0.422], "influences/231.jpg": [0.128, 0.271], "influences/232.jpg": [0.166, 0.397], "influences/233.jpg": [0.228, 0.548], "influences/234.jpg": [0.389, 0.581], "influences/235.jpg": [0.262, 0.652], "influences/236.jpg": [0.407, 0.688], "influences/237.jpg": [0.22, 0.587], "influences/238.jpg": [0.199, 0.445], "influences/239.jpg": [0.044, 0.221], "influences/240.jpg": [0.261, 0.652], "influences/241.jpg": [0.315, 0.564], "influences/242.jpg": [0.305, 0.631], "influences/243.jpg": [0.23, 0.456], "influences/244.jpg": [0.312, 0.458], "influences/245.jpg": [0.229, 0.494], "influences/246.jpg": [0.29, 0.661], "influences/247.jpg": [0.274, 0.392], "influences/248.jpg": [0.1, 0.516], "influences/249.jpg": [0.285, 0.452], "influences/250.jpg": [0.162, 0.631], "influences/251.jpg": [0.35, 0.605], "influences/252.jpg": [0.246, 0.374], "influences/253.jpg": [0.21, 0.545], "influences/254.jpg": [0.579, 0.716], "influences/255.jpg": [0.628, 0.856], "influences/256.jpg": [0.239, 0.532], "influences/257.jpg": [0.489, 0.627], "influences/258.jpg": [0.33, 0.675], "influences/259.jpg": [0.272, 0.597], "influences/260.jpg": [0.134, 0.277], "influences/261.jpg": [0.285, 0.522], "influences/262.jpg": [0.07, 0.129], "influences/263.jpg": [0.391, 0.906], "influences/264.jpg": [0.366, 0.643], "influences/265.jpg": [0.459, 0.625], "influences/266.jpg": [0.164, 0.363], "influences/267.jpg": [0.223, 0.401], "influences/268.jpg": [0.285, 0.466], "influences/269.jpg": [0.356, 0.627], "influences/270.jpg": [0.284, 0.622], "influences/271.jpg": [0.239, 0.485], "influences/272.jpg": [0.135, 0.219], "influences/273.jpg": [0.077, 0.194], "influences/274.jpg": [0.136, 0.292], "influences/275.jpg": [0.483, 0.579], "influences/276.jpg": [0.248, 0.467], "influences/277.jpg": [0.463, 0.715], "influences/278.jpg": [0.132, 0.39], "influences/279.jpg": [0.189, 0.295], "influences/280.jpg": [0.288, 0.577], "influences/281.jpg": [0.088, 0.427], "influences/282.avif": [0.37, 0.565], "influences/283.webp": [0.406, 0.598], "influences/284.webp": [0.075, 0.437], "influences/285.jpg": [0.306, 0.727], "influences/286.jpg": [0.163, 0.776], "influences/287.png": [0.237, 0.529], "influences/288.jpg": [0.214, 0.554], "influences/289.webp": [0.19, 0.81], "influences/290.jpg": [0.356, 0.508], "influences/291.jpg": [0.261, 0.399], "influences/292.jpg": [0.122, 0.36], "influences/293.png": [0.219, 0.302], "influences/294.webp": [0.377, 0.506], "influences/295.jpg": [0.59, 0.847], "influences/296.jpg": [0.192, 0.219], "influences/297.webp": [0.182, 0.226], "influences/298.webp": [0.12, 0.175], "influences/299.jpg": [0.148, 0.783], "influences/300.jpg": [0.211, 0.301], "influences/301.jpg": [0.116, 0.222], "influences/302.jpg": [0.212, 0.263], "influences/303.jpg": [0.125, 0.302], "influences/304.jpg": [0.051, 0.328], "influences/305.webp": [0.063, 0.151], "influences/306.png": [0.347, 0.474], "influences/307.webp": [0.518, 0.863], "influences/308.webp": [0.135, 0.446], "influences/309.webp": [0.278, 0.657], "influences/310.jpg": [0.194, 0.35], "influences/311.jpg": [0.647, 0.813], "influences/312.jpg": [0.328, 0.491], "influences/313.jpg": [0.254, 0.385], "influences/314.jpg": [0.292, 0.502], "influences/315.jpg": [0.425, 0.629], "influences/316.jpg": [0.319, 0.828], "influences/317.jpg": [0.375, 0.476], "influences/318.jpg": [0.339, 0.595], "influences/319.jpg": [0.376, 0.506]};   // 가운데 정사각형을 16×16으로 뭉갠 칸들의 [하위 25% 밝기, 상위 25% 밝기]
+const INFLUENCE_LUM_Q = {"influences/1.webp": [0.286, 0.725], "influences/2.webp": [0.212, 0.655], "influences/3.jpg": [0.376, 0.875], "influences/4.jpg": [0.216, 0.482], "influences/5.jpg": [0.133, 0.486], "influences/6.jpg": [0.18, 0.345], "influences/7.jpg": [0.153, 0.373], "influences/8.webp": [0.471, 1.0], "influences/9.webp": [0.224, 0.459], "influences/10.jpg": [0.416, 0.8], "influences/11.jpg": [0.588, 0.961], "influences/12.jpg": [0.161, 0.494], "influences/13.jpg": [0.024, 0.114], "influences/14.jpg": [0.161, 0.616], "influences/15.jpg": [0.188, 0.631], "influences/16.jpg": [0.275, 0.639], "influences/17.jpg": [0.133, 0.486], "influences/18.jpg": [0.082, 0.318], "influences/19.jpg": [0.208, 0.482], "influences/20.jpg": [0.192, 0.424], "influences/21.jpg": [0.533, 0.671], "influences/22.jpg": [0.443, 0.627], "influences/23.jpg": [0.125, 0.404], "influences/24.jpg": [0.608, 0.839], "influences/25.jpg": [0.243, 0.643], "influences/26.jpg": [0.278, 0.51], "influences/27.jpg": [0.176, 0.51], "influences/28.jpg": [0.051, 0.306], "influences/29.jpg": [0.447, 0.867], "influences/30.jpg": [0.129, 0.263], "influences/31.jpg": [0.086, 0.333], "influences/32.jpg": [0.325, 0.663], "influences/33.jpg": [0.404, 0.651], "influences/34.jpg": [0.267, 0.678], "influences/35.jpg": [0.212, 0.616], "influences/36.jpg": [0.341, 0.549], "influences/37.jpg": [0.608, 0.878], "influences/38.jpg": [0.114, 0.318], "influences/39.jpg": [0.576, 0.804], "influences/40.jpg": [0.114, 0.498], "influences/41.jpg": [0.196, 0.592], "influences/42.jpg": [0.118, 0.525], "influences/43.jpg": [0.373, 0.573], "influences/44.jpg": [0.082, 0.69], "influences/45.jpg": [0.286, 0.639], "influences/46.jpg": [0.204, 0.725], "influences/47.jpg": [0.157, 0.408], "influences/48.jpg": [0.184, 0.522], "influences/49.jpg": [0.349, 0.714], "influences/50.jpg": [0.384, 0.773], "influences/51.jpg": [0.106, 0.243], "influences/52.jpg": [0.212, 0.384], "influences/53.jpg": [0.533, 0.69], "influences/54.jpg": [0.184, 0.392], "influences/55.jpg": [0.431, 0.761], "influences/56.jpg": [0.165, 0.451], "influences/57.jpg": [0.22, 0.541], "influences/58.jpg": [0.094, 0.635], "influences/59.jpg": [0.337, 0.69], "influences/60.jpg": [0.169, 0.533], "influences/61.jpg": [0.271, 0.42], "influences/62.jpg": [0.478, 0.729], "influences/63.jpg": [0.255, 0.533], "influences/64.jpg": [0.106, 0.545], "influences/65.jpg": [0.184, 0.325], "influences/66.jpg": [0.639, 0.71], "influences/67.jpg": [0.255, 0.482], "influences/68.jpg": [0.278, 0.631], "influences/69.jpg": [0.169, 0.373], "influences/70.jpg": [0.314, 0.565], "influences/71.jpg": [0.243, 0.498], "influences/72.jpg": [0.451, 0.612], "influences/73.jpg": [0.353, 0.529], "influences/74.jpg": [0.345, 0.514], "influences/75.jpg": [0.278, 0.478], "influences/76.jpg": [0.192, 0.471], "influences/77.jpg": [0.102, 0.545], "influences/78.jpg": [0.153, 0.306], "influences/79.jpg": [0.075, 0.282], "influences/80.jpg": [0.243, 0.424], "influences/81.jpg": [0.078, 0.345], "influences/82.jpg": [0.137, 0.365], "influences/83.jpg": [0.549, 0.855], "influences/84.jpg": [0.467, 0.631], "influences/85.jpg": [0.2, 0.314], "influences/86.jpg": [0.435, 0.984], "influences/87.jpg": [0.569, 0.878], "influences/88.jpg": [0.325, 0.596], "influences/89.jpg": [0.471, 0.808], "influences/90.jpg": [0.337, 0.671], "influences/91.jpg": [0.251, 0.58], "influences/92.jpg": [0.243, 0.592], "influences/93.jpg": [0.161, 0.463], "influences/94.jpg": [0.275, 0.875], "influences/95.jpg": [0.392, 0.667], "influences/96.jpg": [0.2, 0.376], "influences/97.jpg": [0.071, 0.231], "influences/98.jpg": [0.318, 0.914], "influences/99.jpg": [0.247, 0.439], "influences/100.jpg": [0.176, 0.427], "influences/101.jpg": [0.161, 0.322], "influences/102.jpg": [0.271, 0.486], "influences/103.jpg": [0.318, 0.655], "influences/104.jpg": [0.118, 0.243], "influences/105.jpg": [0.145, 0.569], "influences/106.jpg": [0.102, 0.533], "influences/107.jpg": [0.059, 0.247], "influences/108.jpg": [0.118, 0.502], "influences/109.jpg": [0.298, 0.584], "influences/110.jpg": [0.263, 0.843], "influences/111.jpg": [0.216, 0.78], "influences/112.jpg": [0.094, 0.365], "influences/113.jpg": [0.192, 0.51], "influences/114.jpg": [0.294, 0.733], "influences/115.jpg": [0.286, 0.682], "influences/116.jpg": [0.161, 0.753], "influences/117.jpg": [0.42, 0.498], "influences/118.jpg": [0.31, 0.639], "influences/119.jpg": [0.031, 0.361], "influences/120.jpg": [0.212, 0.545], "influences/121.jpg": [0.29, 0.6], "influences/122.jpg": [0.188, 0.431], "influences/123.jpg": [0.329, 0.761], "influences/124.jpg": [0.263, 0.431], "influences/125.jpg": [0.255, 0.635], "influences/126.jpg": [0.082, 0.38], "influences/127.jpg": [0.125, 0.306], "influences/128.jpg": [0.541, 0.69], "influences/129.jpg": [0.424, 0.69], "influences/130.jpg": [0.122, 0.325], "influences/131.jpg": [0.529, 0.784], "influences/132.jpg": [0.333, 0.506], "influences/133.jpg": [0.173, 0.353], "influences/134.jpg": [0.184, 0.345], "influences/135.jpg": [0.141, 0.478], "influences/136.jpg": [0.353, 0.635], "influences/137.jpg": [0.608, 0.937], "influences/138.jpg": [0.318, 0.573], "influences/139.jpg": [0.122, 0.282], "influences/140.jpg": [0.063, 0.302], "influences/141.jpg": [0.333, 0.631], "influences/142.jpg": [0.4, 0.737], "influences/143.jpg": [0.345, 0.573], "influences/144.jpg": [0.51, 0.792], "influences/145.jpg": [0.592, 0.784], "influences/146.jpg": [0.478, 0.706], "influences/147.jpg": [0.412, 0.71], "influences/148.jpg": [0.416, 0.655], "influences/149.jpg": [0.212, 0.322], "influences/150.jpg": [0.302, 0.439], "influences/151.jpg": [0.616, 0.863], "influences/152.webp": [0.157, 0.549], "influences/153.webp": [0.0, 0.392], "influences/154.jpg": [0.2, 0.467], "influences/155.webp": [0.047, 0.498], "influences/156.png": [0.412, 0.729], "influences/157.webp": [0.231, 0.765], "influences/158.webp": [0.235, 0.929], "influences/159.jpg": [0.212, 0.565], "influences/160.jpg": [0.184, 0.435], "influences/161.png": [0.557, 0.996], "influences/162.jpg": [0.177, 0.635], "influences/163.jpg": [0.283, 0.709], "influences/164.jpg": [0.357, 0.816], "influences/165.jpg": [0.191, 0.49], "influences/166.webp": [0.127, 0.21], "influences/167.jpg": [0.286, 0.455], "influences/168.jpg": [0.154, 0.322], "influences/169.jpg": [0.235, 0.471], "influences/170.jpg": [0.082, 0.441], "influences/171.jpg": [0.182, 0.29], "influences/172.jpg": [0.177, 0.507], "influences/173.jpg": [0.273, 0.446], "influences/174.webp": [0.278, 0.405], "influences/175.jpg": [0.223, 0.37], "influences/176.jpg": [0.127, 0.208], "influences/177.jpg": [0.218, 0.355], "influences/178.jpg": [0.283, 0.589], "influences/179.jpg": [0.263, 0.476], "influences/180.jpg": [0.048, 0.374], "influences/181.jpg": [0.371, 0.566], "influences/182.jpg": [0.228, 0.643], "influences/183.webp": [0.404, 0.611], "influences/184.jpg": [0.198, 0.475], "influences/185.webp": [0.175, 0.358], "influences/186.webp": [0.169, 0.368], "influences/187.jpg": [0.095, 0.35], "influences/188.jpg": [0.465, 0.484], "influences/189.jpg": [0.428, 0.761], "influences/190.jpg": [0.289, 0.412], "influences/191.jpg": [0.234, 0.656], "influences/192.webp": [0.357, 0.697], "influences/193.jpg": [0.278, 0.462], "influences/194.jpg": [0.202, 0.363], "influences/195.jpg": [0.367, 0.501], "influences/196.jpg": [0.254, 0.395], "influences/197.jpg": [0.196, 0.821], "influences/198.jpg": [0.271, 0.418], "influences/199.jpg": [0.573, 0.738], "influences/200.jpg": [0.504, 0.669], "influences/201.jpg": [0.479, 0.632], "influences/203.jpg": [0.107, 0.18], "influences/204.jpg": [0.312, 0.421], "influences/205.jpg": [0.377, 0.606], "influences/206.jpg": [0.18, 0.285], "influences/207.jpg": [0.288, 0.659], "influences/208.jpg": [0.527, 0.613], "influences/209.jpg": [0.58, 0.655], "influences/210.jpg": [0.472, 0.673], "influences/211.jpg": [0.594, 0.665], "influences/212.jpg": [0.531, 0.653], "influences/213.jpg": [0.375, 0.519], "influences/214.jpg": [0.193, 0.265], "influences/215.jpg": [0.144, 0.29], "influences/216.jpg": [0.486, 0.607], "influences/217.jpg": [0.428, 0.734], "influences/218.jpg": [0.176, 0.237], "influences/219.jpg": [0.352, 0.676], "influences/220.jpg": [0.295, 0.406], "influences/221.jpg": [0.08, 0.309], "influences/222.jpg": [0.644, 0.717], "influences/223.jpg": [0.119, 0.256], "influences/224.jpg": [0.046, 0.161], "influences/225.jpg": [0.084, 0.329], "influences/226.jpg": [0.064, 0.489], "influences/227.jpg": [0.214, 0.372], "influences/228.jpg": [0.215, 0.591], "influences/229.jpg": [0.519, 0.884], "influences/230.jpg": [0.307, 0.422], "influences/231.jpg": [0.128, 0.271], "influences/232.jpg": [0.166, 0.397], "influences/233.jpg": [0.228, 0.548], "influences/234.jpg": [0.389, 0.581], "influences/235.jpg": [0.262, 0.652], "influences/236.jpg": [0.407, 0.688], "influences/237.jpg": [0.22, 0.587], "influences/238.jpg": [0.199, 0.445], "influences/239.jpg": [0.044, 0.221], "influences/240.jpg": [0.261, 0.652], "influences/241.jpg": [0.315, 0.564], "influences/242.jpg": [0.305, 0.631], "influences/243.jpg": [0.23, 0.456], "influences/244.jpg": [0.312, 0.458], "influences/245.jpg": [0.229, 0.494], "influences/246.jpg": [0.29, 0.661], "influences/247.jpg": [0.274, 0.392], "influences/248.jpg": [0.1, 0.516], "influences/249.jpg": [0.285, 0.452], "influences/250.jpg": [0.162, 0.631], "influences/251.jpg": [0.35, 0.605], "influences/252.jpg": [0.246, 0.374], "influences/253.jpg": [0.21, 0.545], "influences/254.jpg": [0.579, 0.716], "influences/255.jpg": [0.628, 0.856], "influences/256.jpg": [0.239, 0.532], "influences/257.jpg": [0.489, 0.627], "influences/258.jpg": [0.33, 0.675], "influences/259.jpg": [0.272, 0.597], "influences/260.jpg": [0.134, 0.277], "influences/261.jpg": [0.285, 0.522], "influences/262.jpg": [0.07, 0.129], "influences/263.jpg": [0.391, 0.906], "influences/264.jpg": [0.366, 0.643], "influences/265.jpg": [0.459, 0.625], "influences/266.jpg": [0.164, 0.363], "influences/267.jpg": [0.223, 0.401], "influences/268.jpg": [0.285, 0.466], "influences/269.jpg": [0.356, 0.627], "influences/270.jpg": [0.284, 0.622], "influences/271.jpg": [0.239, 0.485], "influences/272.jpg": [0.135, 0.219], "influences/273.jpg": [0.077, 0.194], "influences/274.jpg": [0.136, 0.292], "influences/275.jpg": [0.483, 0.579], "influences/276.jpg": [0.248, 0.467], "influences/277.jpg": [0.463, 0.715], "influences/278.jpg": [0.132, 0.39], "influences/279.jpg": [0.189, 0.295], "influences/280.jpg": [0.288, 0.577], "influences/281.jpg": [0.088, 0.427], "influences/282.avif": [0.37, 0.565], "influences/283.webp": [0.406, 0.598], "influences/284.webp": [0.075, 0.437], "influences/285.jpg": [0.306, 0.727], "influences/286.jpg": [0.163, 0.776], "influences/287.png": [0.237, 0.529], "influences/288.jpg": [0.214, 0.554], "influences/289.webp": [0.19, 0.81], "influences/290.jpg": [0.356, 0.508], "influences/291.jpg": [0.261, 0.399], "influences/292.jpg": [0.122, 0.36], "influences/293.png": [0.219, 0.302], "influences/294.webp": [0.377, 0.506], "influences/295.jpg": [0.59, 0.847], "influences/296.jpg": [0.192, 0.219], "influences/297.webp": [0.182, 0.226], "influences/298.webp": [0.12, 0.175], "influences/299.jpg": [0.148, 0.783], "influences/300.jpg": [0.211, 0.301], "influences/301.jpg": [0.116, 0.222], "influences/302.jpg": [0.212, 0.263], "influences/303.jpg": [0.125, 0.302], "influences/304.jpg": [0.051, 0.328], "influences/305.webp": [0.063, 0.151], "influences/306.png": [0.347, 0.474], "influences/307.webp": [0.518, 0.863], "influences/308.webp": [0.135, 0.446], "influences/309.webp": [0.278, 0.657], "influences/310.jpg": [0.194, 0.35], "influences/311.jpg": [0.647, 0.813], "influences/312.jpg": [0.328, 0.491], "influences/313.jpg": [0.254, 0.385], "influences/314.jpg": [0.292, 0.502], "influences/315.jpg": [0.425, 0.629], "influences/316.jpg": [0.319, 0.828], "influences/317.jpg": [0.375, 0.476], "influences/318.jpg": [0.339, 0.595], "influences/319.jpg": [0.376, 0.506], "influences/320.jpg": [0.098, 0.269], "influences/321.webp": [0.507, 0.698], "influences/322.jpg": [0.846, 0.953], "influences/323.jpg": [0.276, 0.363], "influences/324.jpg": [0.03, 0.394], "influences/325.jpg": [0.331, 0.604], "influences/326.jpg": [0.289, 0.558], "influences/327.jpg": [0.636, 0.808], "influences/328.jpeg": [0.885, 0.926]};   // 가운데 정사각형을 16×16으로 뭉갠 칸들의 [하위 25% 밝기, 상위 25% 밝기]
 /* ---------- 방 1: 그림으로 둘러싸일 방 (1번 곡의 방) ----------
    사방이 벽으로 막힌 방. 조명은 한가운데 바닥의 통로 빛(누르면 복도로) 하나뿐.
    1번 곡이 흐를수록 그림·사진이 한 장씩 걸려 네 벽을 빙 둘러 덮는다 */
@@ -237,10 +189,31 @@ function entrance() {
     const p = document.createElement('div'); p.className = 'photo'; p.style.transform = `rotate(${tilt}deg)`; p._c = c3; p._tilt = tilt;
     // 사진마다 따로 밝기를 맞추지 않는다(원본 그대로). 평균 밝기는 글씨 매핑에 쓴다
     p._src = src; p._lum = src ? (INFLUENCE_LUM[src] || [.4])[0] : .3;
-    p.style.background = (src ? `url(${src.replace('influences/', 'influences-s/')}.jpg) center/cover` : `hsl(${(i * 47) % 360},20%,${22 + (i * 13) % 18}%)`);
     flat.appendChild(p); return p;   // 선명한 층(흐린 세계 위)의 2D 판에
   });
   // 보컬의 음이 바뀔 때마다 붙는다: 음 n번째까지 왔으면 전체 칸의 n/N만큼 (칸 수가 음 수보다 많으면 한 음에 여러 장)
+  // 사진 벽은 그림 한 장(canvas)이다. 사진마다 따로 층을 만들면 확대·축소할 때 늦게 그려진 사진 밑의 사진이 드러나 순서가 바뀐 듯 깜빡인다. 한 장에 정해진 순서대로 그려 두면 브라우저는 그 한 장을 키우고 줄이기만 한다
+  // (.photo 요소는 자리·크기·순서를 정하는 데만 쓰고 화면에는 보이지 않는다)
+  const wall = document.createElement('canvas'), wg = wall.getContext('2d'); wall.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;filter:saturate(.62) brightness(.75)'; flat.prepend(wall);   // 색은 38% 빼고, 어두운 방이라 빛 받은 정도로만
+  let painted = false, retry = 0, wk = 1, byZ = null, popping = []; const POP = 180;
+  const boxOf = ph => ph._box ||= (([l, t, w, h]) => ({ x: l + w / 2, y: t + h / 2, w, h, r: Math.hypot(w, h) / 2 + 14, z: +ph.style.zIndex, im: PRELOADED[INFLUENCES.indexOf(ph._src)] }))(['left', 'top', 'width', 'height'].map(k => parseFloat(ph.style[k])));
+  const shownByZ = () => (byZ ||= vis.slice().sort((a, b) => boxOf(a).z - boxOf(b).z)).filter(ph => ph._v === '1');   // 아래에 깔린 것부터
+  // 사진 밑의 부드러운 그림자: 크기별로 한 번만 그려 두고 다시 쓴다 (사방 SM px의 여백 포함)
+  const SM = 14, shades = new Map(), shadeOf = (w, h) => { w = Math.round(w / 3) * 3; h = Math.round(h / 3) * 3; const key = w + 'x' + h; if (shades.has(key)) return shades.get(key);
+    const q = 2, c = document.createElement('canvas'); c.width = (w + SM * 2) * q; c.height = (h + SM * 2) * q; const g = c.getContext('2d'); g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 9 * q; g.shadowOffsetX = 2000; g.fillStyle = '#000'; g.fillRect((SM - 1) * q - 2000, (SM - 1) * q, (w + 2) * q, (h + 2) * q); shades.set(key, c); return c; };
+  const drawPhoto = (ph, now) => { const { x, y, w, h, im } = boxOf(ph); if (!im || !im.naturalWidth) { retry = now + 500; return; }
+    // 붙는 순간: 1.25배로 크고 밝게 나타나 0.18초 동안 제자리로
+    const u = ph._pop ? Math.min(1, (now - ph._pop) / POP) : 1, e = (1 - u) ** 1.7, k = (1 + .25 * e) * wk, t = ph._tilt * Math.PI / 180, c = Math.cos(t) * k, n = Math.sin(t) * k, f = im.naturalWidth / Math.max(w, h), sw = w * f, sh = h * f;
+    const put = () => wg.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, -w / 2, -h / 2, w, h);
+    wg.setTransform(c, n, -n, c, x * wk, y * wk); wg.drawImage(shadeOf(w, h), -w / 2 - SM, -h / 2 - SM + 2, w + SM * 2, h + SM * 2); put();
+    for (let more = 1.93 * e; more > .01; more--) { wg.globalCompositeOperation = 'lighter'; wg.globalAlpha = Math.min(1, more); put(); } wg.globalCompositeOperation = 'source-over'; wg.globalAlpha = 1; };
+  const paintWall = now => { painted = true; retry = 0; popping = []; wk = Math.min(Math.max(2, 2 * devicePixelRatio), 8192 / flat.offsetWidth);   // 화면보다 두 배 촘촘하게: 확대해도 또렷하다
+    const W2 = Math.round(flat.offsetWidth * wk), H2 = Math.round(flat.offsetHeight * wk); if (wall.width !== W2 || wall.height !== H2) { wall.width = W2; wall.height = H2; }
+    wg.setTransform(1, 0, 0, 1, 0, 0); wg.clearRect(0, 0, W2, H2); wg.imageSmoothingQuality = 'medium'; shownByZ().forEach(ph => { ph._pop = 0; drawPhoto(ph, now); }); };
+  // 새 사진 하나: 그 둘레만 오려 내서, 거기 걸친 사진들을 같은 순서로 다시 그린다
+  const paintAround = (ph, now, list) => { const b = boxOf(ph), R = b.r * 1.25 + 2, x0 = Math.floor((b.x - R) * wk), y0 = Math.floor((b.y - R) * wk), d = Math.ceil(2 * R * wk);
+    wg.save(); wg.setTransform(1, 0, 0, 1, 0, 0); wg.beginPath(); wg.rect(x0, y0, d, d); wg.clip(); wg.clearRect(x0, y0, d, d);
+    list.forEach(o => { const q = boxOf(o), z = q.r * (o._pop ? 1.25 : 1); if (Math.abs(q.x - b.x) < z + R && Math.abs(q.y - b.y) < z + R) drawPhoto(o, now); }); wg.restore(); };
   let vis = null;   // 화면 안에 들어오는 사진만 (가운데가 화면 안 + 가장자리 조금까지), 무작위 순서 그대로, 표시 수만큼
   const morph = p => {
     if (!vis) {
@@ -319,7 +292,6 @@ function entrance() {
       const Q = src => INFLUENCE_LUM_Q[src] || [.3, .5];
       const BUSY = 1, sdOf = src => (INFLUENCE_LUM[src] || [.4, .2])[1], rank = k => INFLUENCES.slice().sort((a, b) => (k * lumOf(a) - BUSY * sdOf(a)) - (k * lumOf(b) - BUSY * sdOf(b))), byHi = rank(1), byLo = rank(-1);   // 흐린 눈에는 사진의 평균 밝기만 남고, 맨눈에는 사진 안의 명암(표준편차)이 글씨를 숨긴다 → 평균이 어두우면서(글씨)/밝으면서(바탕) 명암이 강한 순. BUSY: 명암을 얼마나 치는지 (눈으로 정한 값)
       const lib = byHi;
-      const SAT = .62;   // 사진에 남기는 색의 비율
       if (lib.length) {
         const TEXT_DARK = true;   // true: 어두운 사진(가장 어두운 65장)으로 글씨(바탕은 밝게), false: 밝은 사진으로 글씨
         const nT = vis.filter(ph => (ph._m > .5) === TEXT_DARK).length, MAXREP = 2;   // 같은 사진은 최대 2번까지: 후보 수를 (붙을 자리 수 / 2) 이상으로 늘린다
@@ -362,20 +334,28 @@ function entrance() {
           const pool = vis.filter(ph => ph._m > .5 && ph._p[0] > b + S).sort((p, q) => ink(p) - ink(q)); pool.splice(0, Math.round(pool.length * .22));   // 가장 어두운 22%는 건너뛴다: 여기만 새까맣게 뭉치지 않게 (눈으로 정한 값)
           top.forEach(ph => { const k = pool.findIndex(o => !vis.some(v => v !== o && v !== ph && bgSrc.get(v) === bgSrc.get(o) && Math.hypot(v._p[0] - ph._p[0], v._p[1] - ph._p[1]) < S * 3)); if (k < 0 || ink(pool[k]) >= ink(ph)) return; const o = pool.splice(k, 1)[0], t = bgSrc.get(o); bgSrc.set(o, bgSrc.get(ph)); bgSrc.set(ph, t); }); }
         // 중간 밝기라 글씨에도 바탕에도 뽑히지 않은 새 사진(307번부터): 글씨에서 먼 바탕 자리 중, 밝기가 가장 비슷하고 두 번 쓰인 사진과 바꾼다
-        INFLUENCES.slice(306).forEach(src => { const used = [...bgSrc.values()]; if (used.includes(src)) return;
+        INFLUENCES.slice(305).forEach(src => { const used = [...bgSrc.values()]; if (used.includes(src)) return;
           const far = vis.filter(ph => ph._m <= .5 && !cornerO.includes(ph) && !gap.includes(ph) && near(ph) > S * 1.5 && used.filter(u => u === bgSrc.get(ph)).length > 1);
           far.sort((a, b) => Math.abs(lumOf(bgSrc.get(a)) - lumOf(src)) - Math.abs(lumOf(bgSrc.get(b)) - lumOf(src))); if (far[0]) bgSrc.set(far[0], src); });
+        // 마지막 점검: 위에서 자리를 맞바꾸다 가까워진 같은 사진 두 장은, 같은 무리(글씨/바탕)에서 밝기가 비슷한 사진과 바꿔 다시 떨어뜨린다
+        { const FAR = S * 6, md = ph => Math.min(Infinity, ...vis.filter(o => o !== ph && bgSrc.get(o) === bgSrc.get(ph)).map(o => Math.hypot(o._p[0] - ph._p[0], o._p[1] - ph._p[1])));
+          vis.forEach(ph => { if (md(ph) >= FAR) return; const t = bgSrc.get(ph), gapL = o => Math.abs(lumOf(bgSrc.get(o)) - lumOf(t)) + Math.abs(p75(o) - p75(ph));
+            const list = vis.filter(o => (o._m > .5) === (ph._m > .5) && bgSrc.get(o) !== t && !cornerO.includes(o) && !gap.includes(o)).map(o => [gapL(o), o]).sort((a, b) => a[0] - b[0]);
+            for (const [, o] of list) { const u = bgSrc.get(o); bgSrc.set(ph, u); bgSrc.set(o, t); if (md(ph) >= FAR && md(o) >= FAR) return; bgSrc.set(ph, t); bgSrc.set(o, u); } }); }
         vis.forEach(ph => { const src = bgSrc.get(ph);
-          ph._src = src; ph._lum = lumOf(src); ph.style.background = `linear-gradient(rgba(128,128,128,${1 - SAT}), rgba(128,128,128,${1 - SAT})), url(${src.replace('influences/', 'influences-s/')}.jpg) center/cover`;
-          ph.style.backgroundBlendMode = 'saturation, normal';   // 256px로 미리 줄인 사진 (화질 차이 없고 가볍다)
+          ph._src = src; ph._lum = lumOf(src); 
           if (ph._m > .5) ph.style.zIndex = 10000 + Math.floor(rnd() * 10000); });   // 글씨 사진은 바탕 사진 위에 (겹침으로 획이 갉아먹히지 않게)
       }
-      photos.forEach(ph => { if (!vis.includes(ph)) { ph.style.opacity = 0; ph.style.visibility = 'hidden'; ph._v = 'x'; } });
+      photos.forEach(ph => { if (!vis.includes(ph)) { ph._v = 'x'; } ph.style.display = 'none'; });
     }
     const shown = endedAt ? 0 : VOCAL_NOTES.length ? vocalNotes : Math.round(p * vis.length);   // 엔딩이 끝난 뒤에 돌아오면 사진은 모두 사라져 있다
-    vis.forEach((ph, i) => { const v = i < shown ? '1' : '0'; if (ph._v !== v) { const add = v === '1' && ph._v !== '1'; ph.style.opacity = ph._v = v; if (add && shown - i < 4) { ph.classList.remove('pop'); void ph.offsetWidth; ph.classList.add('pop'); } ph.style.visibility = v === '1' ? '' : 'hidden'; } });   // 안 붙은 사진은 아예 그리지 않는다
+    const now = performance.now(), fresh = []; let gone = !painted;
+    vis.forEach((ph, i) => { const v = i < shown ? '1' : '0'; if (ph._v !== v) { if (v === '1') fresh.push([ph, i]); else if (ph._v === '1') gone = true; ph._v = v; } });
+    if (gone || fresh.length > 12 || (retry && now > retry)) return paintWall(now);   // 한꺼번에 바뀌거나 사라질 때만 전체를 다시 그린다
+    fresh.forEach(([ph, i]) => { ph._pop = shown - i < 4 ? now : 0; popping.push(ph); });
+    if (popping.length) { const list = shownByZ(); popping.forEach(ph => paintAround(ph, now, list)); popping = popping.filter(ph => { if (ph._pop && now - ph._pop < POP) return true; ph._pop = 0; return false; }); }
   };
-  return { walk: 0, morph, exit: { x: 0, y: -440, z: (Z1 + Z2) / 2 + 550 } };   // 방 가운데보다 조금 앞: 조명은 화면 위로, 빛 원은 아래로   // 조명은 천장 정중앙, 빛은 바닥 정중앙
+  return { morph, exit: { x: 0, y: -444, z: (Z1 + Z2) / 2 + 650, r: 362, w: 400 } };   // 방 가운데보다 조금 앞. 조명과 바닥 빛은 같은 자리의 위와 아래다 (y: 조명 높이)
 }
 
 /* ---------- 방 2: 산책로 (작업들) ----------
@@ -400,7 +380,7 @@ function corridor() {
     state.slots = state.slots || []; state.slots[i] = el;
   });
   paintSlots();
-  return { walk: 0 };   // 이동 없음: 선 자리에서 바닥 빛 4개를 바로 누른다
+  return {};   // 이동 없음: 선 자리에서 바닥 빛 4개를 바로 누른다
 }
 
 /* ---------- 방 2: 거대한 구 (2번 곡의 방) ----------
@@ -439,9 +419,8 @@ function sphereRoom() {
   const TW2 = 1000, TD = 2800, TH2 = 46, FZ = CZ + 500, TZ = FZ - TD / 2;   // FZ: 앞 모서리 z, TZ: 테이블 가운데 z
   const C = p => `color-mix(in srgb, rgb(var(--song,255,232,190)) ${p}%, #17130f)`;   // 구의 빛(곡 색)이 섞인 어두운 나무색
   const BZ = CZ - 400;   // 구의 z: 테이블보다 조금 더 뒤
-  const lightAt = (1 - (FZ - BZ) / TD) * 100;   // 윗면에서 구 바로 아래 위치 (%)
   // 윗면: 둥근 모서리, 결(앞뒤 방향의 가는 줄), 구 아래가 가장 밝다
-  const topEl = plane(`width:${TW2}px;height:${TD}px;left:${-TW2 / 2}px;top:${TOP - TD}px;border-radius:26px;transform-origin:50% 100%;transform:translateZ(${FZ}px) rotateX(90deg);
+  plane(`width:${TW2}px;height:${TD}px;left:${-TW2 / 2}px;top:${TOP - TD}px;border-radius:26px;transform-origin:50% 100%;transform:translateZ(${FZ}px) rotateX(90deg);
     background:repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 2px, transparent 2px 23px, rgba(255,255,255,.04) 23px 25px, transparent 25px 41px),
       linear-gradient(${C(6)}, ${C(10)});
     box-shadow:inset 0 0 0 3px ${C(48)}`);
@@ -578,43 +557,7 @@ function sphereRoom() {
     else if (!moving) { const m = ((ang - 90) % 120 + 180) % 120 - 60; if (Math.abs(m) > .05) ang -= m * .06; }   // 멈춰 있을 땐 벽에 빛이 가장 잘 보이는 자세(120°마다 90° 지점)로 천천히 돌아가 선다 = 출구가 늘 보임
     else if (songIndex === 1 && player.src.includes('4.mp3') && player.currentTime > 0) ang = angAt(player.currentTime); requestAnimationFrame(spinLoop); })(performance.now());
   window._ball = { rotate, draw, marks: useMarks, get angle() { return ang; } };   // 확인용: _ball.rotate(각도)
-  return { walk: 0, morph: () => {}, rotate, get angle() { return ang; }, noExit: true,   /* 출구 = 벽에 비친 구의 빛 */ camY: EYEY, camPitch: 0, lensY: -100, floorY: FL }   // 낮은 눈높이에서 올려다본다;   // 출구는 테이블 옆으로 비켜 둔다
-}
-
-/* ---------- 방 2.3: 영감의 방 ----------
-   천장 가운데 알전구 하나. 그 빛이 닿는 세 벽에 빈 액자 자리들이 희미하게 보인다.
-   (나중에 곡이 흐를수록 내가 영향을 받은 작품 사진들로 채워질 자리) 맞은편 문 → 바깥 */
-function gallery() {
-  floorRect(-1000, 0, 2000, 2600, '#0d0c0b');
-  wallX(-1000, -450, 0, 2600, 900, '#0e0d0c', -1);
-  wallX(1000, -450, 0, 2600, 900, '#0e0d0c', 1);
-  wallZ(-1000, -450, -2600, 2000, 900, '#0f0e0c');
-  // 빈 액자 자리: 빛이 닿는 정도만큼만 보이는 옅은 사각형 테두리
-  const frame = 'none;outline:8px solid rgba(255,232,190,.32);outline-offset:-8px';
-  const slots = [];
-  [[-300,-200,520,360],[-1000+150,-260,240,320],[560,-360,260,190]].forEach(([x,y,w,h]) => slots.push(wallZ(x, y, -2595, w, h, frame)));
-  [[-500,600,380],[-1300,520,420],[-2050,640,300]].forEach(([z,d,h]) => slots.push(wallX(-997, -150 - h / 2, z, d * .6, h, frame, -1)));
-  [[-700,500,300],[-1600,380,460]].forEach(([z,d,h]) => slots.push(wallX(997, -150 - h / 2, z, d * .6, h, frame, 1)));
-  // 액자 밖으로도 넘쳐서 벽을 덮어 갈 사진 자리들 (위치는 매번 같도록 고정된 난수)
-  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  for (let i = 0; i < 28; i++) {
-    const w = 140 + rnd() * 200, h = 110 + rnd() * 170, y = -430 + rnd() * (760 - h), side = i % 3;
-    if (side === 0) slots.push(wallZ(-980 + rnd() * (1960 - w), y, -2596 + i * .3, w, h, 'none'));
-    else slots.push(wallX(side === 1 ? -996 : 996, y, -100 - rnd() * 2300, w, h, 'none', side === 1 ? -1 : 1));
-  }
-  // 각 자리에 사진(지금은 임시 색 블록)을 넣고 처음엔 숨겨 둔다
-  const photos = slots.map((el, i) => {
-    const src = INFLUENCES[i % (INFLUENCES.length || 1)];
-    const p = document.createElement('div'); p.className = 'photo';
-    p.style.background = src ? `url(${src}) center/cover` : `hsl(${(i * 47) % 360},25%,${30 + (i * 13) % 25}%)`;
-    el.appendChild(p); return p;
-  });
-  // 알전구와 바닥의 빛
-  lamps.push({ x: 0, y: -330, z: -1300, c: WARM, s: 1 });
-  pool(0, -1300, 900, WARM, .4);
-  // 변형: 곡이 흐를수록 사진이 한 장씩 걸려 결국 방을 가득 채운다 (액자 자리 먼저, 그다음 벽 전체)
-  const morph = p => photos.forEach((ph, i) => ph.style.opacity = Math.min(1, Math.max(0, p * photos.length - i)).toFixed(2));
-  return { walk: 0, morph };
+  return { morph: () => {}, rotate, get angle() { return ang; }, noExit: true,   /* 출구 = 벽에 비친 구의 빛 */ camY: EYEY, camPitch: 0, lensY: -100, floorY: FL }   // 낮은 눈높이에서 올려다본다;   // 출구는 테이블 옆으로 비켜 둔다
 }
 
 /* ---------- 방 2.5: 바깥 (공원) ----------
@@ -625,14 +568,6 @@ function outdoor() {
   // 사진의 좌표(가로 1500 × 세로 2000)를 그대로 쓰고, 요소마다 거리(D)를 줘서 3D 공간에 세운다
   const S = (px, py, D) => { const sx = (px - 950) * 1.28, sy = (py - 1000) * .54;   /* 950: 내가 선 자리를 사진보다 오른쪽으로 */ /* 사진 전체(1500×2000)를 화면에 */ return [sx * D / 800, sy * D / 800, 800 - D]; };
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  // 불빛 한 점: 사진 위치, 거리, 화면에서의 반지름(px), 색
-  const dot = (px, py, D, r, c, a = .95) => { const [x, y, z] = S(px, py, D), R = r * D / 800;
-    return plane(`width:${R * 2}px;height:${R * 2}px;left:${x - R}px;top:${y - R}px;border-radius:50%;transform:translateZ(${z}px) scale(var(--bloom,1));opacity:var(--glow,1);background:radial-gradient(rgba(${c},${a}),rgba(${c},${a * .45}) 35%,rgba(${c},0) 70%)`); };
-  // 선 하나: 사진의 두 점을 같은 거리에서 잇는다 (두께는 화면 px)
-  const seg = (p1, p2, D, c, w) => { const [x1, y1, z] = S(p1[0], p1[1], D), [x2, y2] = S(p2[0], p2[1], D), W = w * D / 800, L = Math.hypot(x2 - x1, y2 - y1), A = Math.atan2(y2 - y1, x2 - x1);
-    return plane(`width:${L}px;height:${W}px;left:${x1}px;top:${y1 - W / 2}px;transform-origin:0 50%;transform:translateZ(${z}px) rotate(${A}rad);background:rgba(${c})`); };
-  const WIN = ['255,236,190', '205,232,255', '185,250,225', '255,250,240'];
-
   // ── 길을 진짜 3D 바닥으로: 내 앞으로 곧게 가다가 오른쪽으로 휘는 길 (길 위의 선·글씨·난간이 모두 이 곡선을 따른다)
   // 길은 곧은 마디 세 개로만: 앞으로 곧게 → 한 번 꺾여 비스듬히 → 다시 꺾여 오른쪽 나무 뒤로
   const GY = FLOOR, X0 = 120, Z0 = 760, LEGS = [[3400, 0], [800, .7], [4000, 1.5]], BR = [0, 3400, 4200, 8200], SMAX = 8200, L1 = 2700;
@@ -640,27 +575,15 @@ function outdoor() {
     for (const [len, h] of LEGS) { a = h; const t = Math.min(Math.max(r, 0), len); x += t * Math.sin(h); z -= t * Math.cos(h); r -= len; if (r <= 0) break; }
     if (s < 0) z -= s;
     return { x: x + d * Math.cos(a), z: z + d * Math.sin(a), a }; };
-  // 꺾이는 꼭짓점: 가운데에서 d만큼 떨어진 두 직선이 만나는 점 (마이터) — 선이 꺾일 때 끊기지 않고 이어진다
-  const vtx = (k, d) => { const base = at(BR[k]), h1 = LEGS[Math.max(k - 1, 0)][1], h2 = LEGS[Math.min(k, LEGS.length - 1)][1];
-    const n1 = [Math.cos(h1), Math.sin(h1)], n2 = [Math.cos(h2), Math.sin(h2)], dot = 1 + n1[0] * n2[0] + n1[1] * n2[1];
-    return { x: base.x + d * (n1[0] + n2[0]) / dot, z: base.z + d * (n1[1] + n2[1]) / dot }; };
   const CURB = 100;   // 인도 턱 높이
   const legs = fn => { for (let k = 0; k < BR.length - 1; k++) fn(BR[k], BR[k + 1]); };
   // 바닥 띠 한 조각 (길을 따라 s1→s2, 가로 위치 d, 폭 w)
   const strip = (s1, s2, d, w, bg, up = 0) => { const p = at(s1, d), q = at(s2, d), cx = (p.x + q.x) / 2, cz = (p.z + q.z) / 2, len = Math.hypot(q.x - p.x, q.z - p.z) + Math.min(w, 120) * .9, a = Math.atan2(q.x - p.x, -(q.z - p.z));   // 두 점을 잇는 직선, 꺾이는 곳은 살짝 겹쳐 끊기지 않게
     plane(`width:${w}px;height:${len}px;left:${cx - w / 2}px;top:${GY - up - len / 2}px;transform:translateZ(${cz}px) rotateX(90deg) rotateZ(${a}rad);background:${bg}`); };
-  const seg2 = (p, q, w, bg) => { const cx = (p.x + q.x) / 2, cz = (p.z + q.z) / 2, len = Math.hypot(q.x - p.x, q.z - p.z), a = Math.atan2(q.x - p.x, -(q.z - p.z));
-    plane(`width:${w}px;height:${len}px;left:${cx - w / 2}px;top:${GY - len / 2}px;transform:translateZ(${cz}px) rotateX(90deg) rotateZ(${a}rad);background:${bg}`); };
-  const lineAlong = (d, w, bg) => { for (let k = 0; k < BR.length - 1; k++) seg2(vtx(k, d), vtx(k + 1, d), w, bg);
-    for (let k = 1; k < BR.length - 1; k++) { const v = vtx(k, d); plane(`width:${w}px;height:${w}px;left:${v.x - w / 2}px;top:${GY - w / 2}px;border-radius:50%;transform:translateZ(${v.z}px) rotateX(90deg);background:${bg}`); } };   // 꼭짓점에 같은 두께의 점을 찍어 이음새를 메운다
   // 길을 따라 서는 벽 조각 (난간·경계석)
   const wallAlong = (s1, s2, d, top, h, bg, css = '') => { const p = at(s1, d), q = at(s2, d), cx = (p.x + q.x) / 2, cz = (p.z + q.z) / 2, len = Math.hypot(q.x - p.x, q.z - p.z) + 30, phi = Math.atan2(-(q.z - p.z), q.x - p.x);
     plane(`width:${len}px;height:${h}px;left:${cx - len / 2}px;top:${top}px;transform:translateZ(${cz}px) rotateY(${phi}rad);background:${bg};${css}`); };
-  // 노면 글씨: 길의 방향을 따라 눕힌 글 (맞은편에서 읽도록 뒤집힘)
-  const paint = (txt, s, d, size, flip = true) => { const p = at(s, d);
-    plane(`width:${size * 6}px;height:${size * 1.6}px;left:${p.x - size * 3}px;top:${GY - size * .8}px;display:flex;align-items:center;justify-content:center;font:900 ${size}px 'Malgun Gothic',sans-serif;letter-spacing:.1em;color:rgba(190,190,185,.3);white-space:nowrap;transform:translateZ(${p.z}px) rotateX(90deg) rotateZ(${p.a + (flip ? Math.PI : 0)}rad) scaleY(1.8)`, txt); };
   const jag = () => 'clip-path:polygon(' + Array.from({ length: 7 }, (_, i) => { const t = i / 7 * Math.PI * 2, r = 32 + rnd() * 18; return `${(50 + Math.cos(t) * r).toFixed(1)}% ${(50 + Math.sin(t) * r).toFixed(1)}%`; }).join(',') + ')';   // 잎 덩어리도 꺾인 직선들로
-  const lampAt = (s, d, y, c, sz) => { const p = at(s, d); lamps.push({ x: p.x, y, z: p.z, c, s: sz }); };
 
   // 하늘 (첫 번째 빛: 아파트 뒤로 은은하게 밝은 밤하늘. 검은 옆벽의 왼쪽 경계가 이 빛에 실루엣으로 드러난다)
   { const D = 14000, [x, y, z] = S(-800, -300, D); wallZ(x, y, z, 3100 * 1.28 * D / 800, 2800 * .54 * D / 800, 'radial-gradient(ellipse 13% 42% at 65.5% 26%,rgba(52,78,88,.26),rgba(52,78,88,.12) 50%,transparent),radial-gradient(circle at 55% 30%,#0e2226 0%,#08141a 25%,#050a0e 55%,#030507 100%)'); }
@@ -889,7 +812,7 @@ function outdoor() {
     { const want = Math.floor(Math.min(1, (prog || 0) / .8) * queue.length); while (shown < want) queue[shown++].off = false; }
     queue.forEach((L, i) => { if (L.top) L.off = i >= shown || ct >= TOP_OFF; });
     };
-  return { walk: 0, morph, me, blur: 7, sat: .8, bright: .6, noVignette: true, noExit: true, lensY: -110, camX: -380, camY: 105 /* 눈높이를 울타리 윗줄 가까이로: 사선이 눕고 수평이 산다 */ };   /* 화면 전체를 살짝 아래로 */   // 울타리에 빛 효과 없이 고르게: 가장자리 어둡게(비네트)·출구 조명 끔   // blur: 이 방의 흐림(px) — 사진 정도로만
+  return { morph, me, blur: 7, sat: .8, bright: .6, noVignette: true, noExit: true, lensY: -110, camX: -380, camY: 105 /* 눈높이를 울타리 윗줄 가까이로: 사선이 눕고 수평이 산다 */ };   /* 화면 전체를 살짝 아래로 */   // 울타리에 빛 효과 없이 고르게: 가장자리 어둡게(비네트)·출구 조명 끔   // blur: 이 방의 흐림(px) — 사진 정도로만
 }
 
 /* ---------- 방 4: 구의 안쪽 = 우주선 ----------
@@ -1240,58 +1163,19 @@ function room3() {
       spaceCv.style.opacity = so * ease((jump - .22) / .42); spaceCv.style.transform = `translateX(${(-shift).toFixed(2)}px)`; }
     breath += ((playing ? .24 + .14 * Math.min(1, swell) : .24) - breath) * .012; breaths.forEach(e => e.style.opacity = breath.toFixed(3));   // 거의 켜진 채로 아주 천천히, 조금만 변한다
     requestAnimationFrame(turn); })();
-  return { walk: 0, blur: 0, noVignette: true, noExit: true };   // 상상 속 공간: 흐림 없음
-}
-
-/* ---------- 방 3.5: 옥상 (6번째 곡의 방) ----------
-   낮은 난간 너머로 먼 도시가 깔려 있다. 불 켜진 창들이 점처럼 번지고, 머리 위 전구 줄이 옥상을 비춘다.
-   옥상 끝 철문 틈의 하얀 빛 → 선명한 세상 */
-function rooftop() {
-  floorRect(-1500, 0, 3000, 2600, 'linear-gradient(#141414,#0c0c0d)');
-  wallZ(-12000, -9000, -9000, 24000, 9500, 'linear-gradient(#05070c 0%,#0a0f1a 60%,#1b1a20 100%)');      // 하늘
-  wallZ(-1500, 250, -2600, 3000, 200, '#0a0a0b');                                                     // 난간
-  // 먼 도시: 건물 실루엣
-  let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  for (let i = 0; i < 18; i++) {
-    const w = 400 + rnd() * 700, h = 600 + rnd() * 2200, x = -9000 + i * 1000 + rnd() * 300;
-    wallZ(x, 450 - h, -7000 - rnd() * 1500, w, h, '#060709');
-  }
-  // 전구 줄: 옥상 위를 가로지르는 작은 전구들
-  for (let i = 0; i < 7; i++) lamps.push({ x: -1200 + i * 400, y: -380 + Math.abs(i - 3) * 25, z: -900 - i * 120, c: WARM, s: .45 });
-  pool(0, -1300, 1100, WARM, .3);
-  // 철문 틈의 빛 → 선명한 세상
-  // 변형: 곡이 흐를수록 먼 도시의 창에 불이 하나씩 켜져 도시가 빛으로 가득 찬다 (임시: 작은 빛 점)
-  const wins = [];
-  for (let i = 0; i < 60; i++) {
-    const el = wallZ(-8000 + rnd() * 16000, -1800 + rnd() * 2000, -6990 - i, 70, 90, `rgba(${WARM},.9)`);
-    el.style.opacity = 0; wins.push(el);
-  }
-  const morph = p => wins.forEach((w, i) => w.style.opacity = Math.min(1, Math.max(0, p * wins.length - i)).toFixed(2));
-  return { walk: 0, morph };
+  return { blur: 0, noVignette: true, noExit: true };   // 상상 속 공간: 흐림 없음
 }
 
 /* ---------- 상호작용 ---------- */
-function toggleLamp() {
-  const L = state.standLamp; L.off = !L.off;
-  state.standPool.style.transition = 'opacity .8s'; state.standPool.style.opacity = L.off ? 0 : 1;
-  state.about.querySelector('.shade').style.opacity = L.off ? .85 : .15;   // 스탠드를 켜야 소개가 보인다
-}
-function sharpWorld() {
-  document.getElementById('sharp').style.opacity = 1;
-  document.getElementById('sharp').style.pointerEvents = 'auto';
-  document.getElementById('blurwrap').style.setProperty('--b', '0px');
-  lightsEl.style.opacity = 0; document.getElementById('vignette').style.opacity = 0;
-}
-// 선명한 세상 → 다시 흐려지며 갈림길로 (장소가 순환한다)
 function go(build) {                         // 어두워졌다가 다른 공간에서 눈을 뜬다
   const f = document.getElementById('fade'); f.style.opacity = 1; heading = build; readClose();
-  setTimeout(() => { load(build); scrollTo(0, 0); f.style.opacity = 0; }, 700);
+  setTimeout(() => { load(build); f.style.opacity = 0; }, 700);
 }
 // 1번 방: 브라우저 기본 핀치 확대(두 손가락 밀기로 이동, 조명도 같이 확대) 배율에 따라 사진이 선명해진다. 1배 9px 흐림 → 3배에서 0px
 function load(build) {
   if (room1Flat) { room1Flat.remove(); room1Flat = null; }
-  world.innerHTML = ''; world2.innerHTML = ''; lightsEl.innerHTML = ''; lamps = []; pools = []; state = {};
-  builtSize = [innerWidth, innerHeight]; room = {}; room = build(); room.build = build;   // 먼저 비운다: 같은 방을 다시 지을 때 옛 방의 표시가 남아 있으면 새 방이 이미 나간 방인 줄 안다
+  world.innerHTML = ''; world2.innerHTML = ''; lightsEl.innerHTML = ''; lamps = []; state = {};
+  builtDpr = devicePixelRatio; builtSize = [innerWidth, innerHeight]; room = {}; room = build(); room.build = build;   // 먼저 비운다: 같은 방을 다시 지을 때 옛 방의 표시가 남아 있으면 새 방이 이미 나간 방인 줄 안다
   cam = { x: room.camX || 0, y: room.camY || 0, z: P, yaw: room.camYaw || 0, pitch: room.camPitch || 0 };   // 방의 눈높이에서 바로 시작 (올라가는 움직임 없음)
   { const bw = document.getElementById('blurwrap'); bw.style.transition = 'none'; bw.style.filter = build === entrance ? 'none' : room.blur != null ? `blur(${room.blur}px) saturate(${room.sat ?? 1}) brightness(${room.bright ?? 1})` : ''; bw.offsetWidth; bw.style.transition = ''; }   /* 방에 들어올 때 이전 방의 밝기에서 서서히 바뀌지 않고 바로 */   // 1번 방은 흐림 없음 (서서히 바뀌지 않고 바로)
   // 원근 세기: 1번 방은 화각을 넓혀(perspective 800 → 520) 가까운 것은 더 크고 먼 것은 더 작게. 눈과 방 사이 거리는 그대로
@@ -1304,23 +1188,22 @@ function load(build) {
   // 전용 공간에서는 바닥의 빛을 누르면 메인 공간(산책로)으로 돌아간다
   // 출구: 문 대신, 들어오자마자 앞 바닥에 놓인 빛의 원 하나. 이것만 누르면 메인 공간으로 돌아간다
   if (build !== corridor && !room.noExit) {
-    const E = room.exit || { x: 0, z: -350 };
-    const exit = plane(`width:800px;height:800px;left:${E.x - 400}px;top:${(room.floorY ?? FLOOR) - 400}px;border-radius:50%;transform:translateY(-2px) translateZ(${E.z}px) rotateX(90deg);--base:${WARM};background:radial-gradient(rgba(var(--song,var(--base)),.55),rgba(var(--song,var(--base)),.18) 45%,transparent 70%)`, '', () => go(corridor));   // 방 안 바닥 빛도 곡 색(조명과 같은 색)
+    const E = room.exit || { x: 0, z: -350 }, ER = E.r ?? 400, EW = E.w ?? ER;   // 바닥 빛의 반지름. ER: 앞뒤, EW: 좌우
+    const exit = plane(`width:${EW * 2}px;height:${ER * 2}px;left:${E.x - EW}px;top:${(room.floorY ?? FLOOR) - ER}px;border-radius:50%;transform:translateY(-2px) translateZ(${E.z}px) rotateX(90deg);--base:${WARM};background:radial-gradient(rgba(var(--song,var(--base)),.55),rgba(var(--song,var(--base)),.18) 45%,transparent 70%)`, '', () => go(corridor));   // 방 안 바닥 빛도 곡 색(조명과 같은 색)
     // 선명한 사진이 있는 방: 빛 원도 같은 층에 둬야 앞뒤가 맞는다 (안 그러면 먼 벽의 사진이 바닥 빛 위에 덮여 보인다)
     if (world2.children.length) { exit.style.filter = 'blur(7px)'; world2.appendChild(exit); }
-    if (!room.exitNoLamp) lamps.push({ x: E.x, y: E.y ?? -280, z: E.z, c: WARM, s: build === entrance ? 1.3 : .7 });   // 1번 방 조명은 더 크게
+    if (!room.exitNoLamp) lamps.push({ x: E.x, y: E.y ?? -280, z: E.z, c: WARM, s: build === entrance ? .95 : .7, o: build === entrance ? 1 : undefined });   // 1번 방 조명은 더 크게, 밝기는 최대로
   }
   lightCv = null; lightsEl.style.mixBlendMode = '';
   if (room.me) {   /* 방 3: 불빛을 전부 캔버스 한 장에 그린다 (아래 paintLights) */
     lightCv = document.createElement('canvas'); lightCv.style.cssText = `position:absolute;left:0;top:${room.lensY || 0}px`; lightsEl.appendChild(lightCv); lightsEl.style.mixBlendMode = 'normal'; }
   glows = lamps.map(L => {
     if (lightCv) return document.createElement('div');   /* 위치 기록용 (화면에는 넣지 않는다) */
-    const d = document.createElement('div'); d.className = 'light' + (L.win ? ' win' : '') + (L.star ? ' star' : '');
+    const d = document.createElement('div'); d.className = 'light';
     d.style.setProperty('--c', L.c); d.style.opacity = 0;   /* 첫 위치를 받기 전 왼쪽 위에서 번쩍이지 않게 */
     d.innerHTML = '<div class="ring"></div><div class="halo"></div><div class="streak"></div><div class="streakdn"></div><div class="core"></div>';
     lightsEl.appendChild(d); return d;
   });
-  document.getElementById('track').style.height = (100 + room.walk / 12) + 'vh';
 }
 
 /* ---------- 매 프레임: 걷기, 빛 위치, 위로 번짐 ---------- */
@@ -1330,6 +1213,7 @@ let cam, ballWas = false;   // ballWas: 창 크기가 바뀌는 순간 3번 방 
 /* 창 크기가 바뀌면(F11): 세계와 조명은 화면 가운데 기준이라 저절로 맞고, 화면 좌표로 놓은 것(사진 벽, 구, 표지판)도 fromCenter로 가운데에 묶어 같은 순간에 함께 움직인다.
    창의 폭이 달라지면 사진 벽이 덮을 넓이와 구의 크기가 달라지므로, 그때만 방을 새 크기로 다시 짓는다 */
 { let wait = 0; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => { const [W0, H0] = builtSize, b = room.build;
+    if (b === entrance && devicePixelRatio > builtDpr && Math.abs(innerWidth * devicePixelRatio / (W0 * builtDpr) - 1) < .02) return;   // Ctrl + 로 확대한 것: 창은 그대로이니 사진을 다시 배치하지 않는다
     if (!((b === entrance || b === outdoor) && Math.abs(innerWidth / W0 - 1) > .02) && !(b === room3 && Math.max(innerWidth / W0, innerHeight / H0) > 1.4)) return;
     const ball = document.querySelector('.bomb'); ballWas = !!ball && !ball.parentNode._gone; load(b); }, 120); }); }
 const RAD = Math.PI / 180;
@@ -1342,41 +1226,23 @@ function project(x, y, z) {
   const k = PV / -qz; return { sx: innerWidth / 2 + qx * k, sy: innerHeight / 2 + qy * k, k };
 }
 const noteEl = document.getElementById('note');
-/* 일생 맵. 방과는 묶지 않는다. LIFE = [해, 있었던 일]: 같은 해의 일은 적은 순서대로 연도 위로 쌓인다. SPANS = [시작, 끝, 줄(아래부터 0), 이어진 일, 적는 해] */
-const LIFE_FROM = 2013, LIFE_TO = 2027, LIFE_W = 14.5;   // 첫 해, ???가 놓이는 자리, 화면 폭에 놓는 햇수
-const SAW = 'Vision: ';   // 비몽사몽할 때 본 환상 앞에 붙는 말
-const LIFE = [
-  [2013, SAW + 'Lego in the sky'], [2014, 'Pretty Rhythm'], [2015, SAW + 'endless noodles'], [2017, 'Detective Conan'],
-  [2018, 'Dream: tissue contest'], [2018, SAW + 'ball above the table'], [2019, 'Yumeiro Patissiere'], [2021, 'Inuyasha'],
-  [2024, 'Code Geass'], [2024, 'Serial Experiments Lain'],
-  [2025, 'Evangelion'], [2025, 'Cowboy Bebop'], [2025, 'Nadia'],
-  [2026, 'Samurai Champloo'], [2026, 'FLCL'], [2026, 'Steins;Gate'], [2026, 'Unfocused'],
-];
-const SPANS = [[2013, 2022, 0, 'Studio Ghibli', '2013 – 2021'], [2013, 2025, 3, 'Films', '2013 – 2024'], [2021, 2027, 2, 'Glasses', '2021 –'], [2022, 2027, 0, 'Night walks', '2022 –'], [2024, 2027, 1, 'Lucy Bedroque', '2024 –']];
 /* 방의 글. 순서 = 방 순서. 마지막 방은 글이 없다 */
 const STORIES = [
   `<p>Until middle school, I wanted to be a film director. I also liked animations such as Pretty Rhythm and Detective Conan. In high school, I started watching the classics, such as Code Geass and Serial Experiments Lain. That is how I fell in love with animation.</p>`,
   `<p>When I was little, I used to see visions while half asleep. In sixth grade, I dreamed of a contest: who can make the biggest ball of wet tissue? In the middle of the contest, I woke up. I got out of bed and went to the living room. There, a giant tissue ball was floating above the table. It didn't feel strange. I turned to go back to my room. Then I realized it was strange, and looked again. It was gone.</p>`,
   `<p>Since high school, I have often walked at night along the road by my apartment, listening to music. The later it gets, the fewer cars there are. Once, just before dawn, there were none. I walked down the middle of the road.</p>`,
 ];
-const lifeEl = document.getElementById('life'), readBtn = document.getElementById('readBtn'), reader = document.getElementById('reader');
-const lifeX = y => (y - LIFE_FROM) / LIFE_W * 100, lifeAdd = (box, cls, html) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; box.appendChild(e); return e; };
-const lifeCol = y => { const c = document.createElement('section'); c.style.cssText = `left:${lifeX(y)}%;width:${100 / LIFE_W}%`; lifeEl.appendChild(c); return c; };
-for (let y = LIFE_FROM; y < LIFE_TO; y++) { const c = lifeCol(y), of = LIFE.filter(l => l[0] === y); lifeAdd(c, of.length ? 'year' : 'year none', y); of.forEach(l => lifeAdd(c, '', l[1])); if (of.length) lifeAdd(c, 'stem', ''); }
-const lifeLast = lifeAdd(lifeCol(LIFE_TO), 'year', '???'); lifeLast.style.visibility = 'hidden';   // 마지막 방에 들어갔다 온 뒤에만 보인다
-SPANS.forEach(([a, b, row, text, when]) => { lifeAdd(lifeEl, 'span', `<i></i>${text}<small>${when}</small>`).style.cssText = `left:${lifeX(a)}%;width:${(b - a - .15) / LIFE_W * 100}%;bottom:${13.5 + row * 2.2}em`; });
-const READ_BLUR = [.6, .3, .12, 0], READ_IN = 1.1, READ_OUT = .8;   // 겹쳐 두는 흐림의 단계(글자 크기의 배수), 또렷해지는 시간, 흐려지는 시간(초)
+const readBtn = document.getElementById('readBtn'), reader = document.getElementById('reader');
+const READ_BLUR = [.6, .3, .12, .05], READ_IN = 1.1, READ_OUT = .8;   // 겹쳐 두는 흐림의 단계(글자 크기의 배수), 읽히게 되는 시간, 흐려지는 시간(초)
 const focusText = (order, sec) => [...reader.children].forEach((e, k) => e.animate(order.map(j => ({ opacity: j === k ? 1 : 0 })), { duration: sec * 1000, easing: 'ease-in-out', fill: 'forwards' }));   // 흐림이 다른 같은 글을 겹쳐 두고 투명도만 넘긴다 (첫 화면 제목과 같은 방식)
-function readOpen() { const i = SONG_ROOMS.indexOf(room.build); readBtn.blur(); if (i < 0) { reader.innerHTML = ''; reader.classList.add('on'); return; } if (!STORIES[i]) return;   // 산책로에서는 글 대신 맵(#life)이 뜬다
+function readOpen() { const i = SONG_ROOMS.indexOf(room.build); readBtn.blur(); if (!STORIES[i]) return;
  
-  reader.innerHTML = READ_BLUR.map((b, k) => `<div style="opacity:0;filter:${b ? `blur(${b}em)` : 'none'}"${b ? ' aria-hidden="true"' : ''}>${STORIES[i]}</div>`).join('');
+  reader.innerHTML = READ_BLUR.map((b, k) => `<div style="opacity:0;filter:${b ? `blur(${b}em)` : 'none'}"${k < READ_BLUR.length - 1 ? ' aria-hidden="true"' : ''}>${STORIES[i]}</div>`).join('');
   reader.classList.add('on'); focusText([0, 1, 2, 3], READ_IN); }
 function readClose() { if (!reader.classList.contains('on')) return; reader.classList.remove('on'); focusText([3, 2, 1, 0], READ_OUT); }
 readBtn.onclick = readOpen; reader.onclick = readClose; addEventListener('keydown', e => { if (e.key === 'Escape') readClose(); });
-let lifeKey = '';
-function stepLife() { const at = SONG_ROOMS.indexOf(heading || room.build), walk = at < 0 && room.build === corridor;
-  const key = `${at},${SONG_ROOMS.indexOf(room.build)},${walk},${reader.classList.contains('on')}`; if (key === lifeKey) return; lifeKey = key; if (room.build === room3) lifeLast.style.visibility = '';
-  lifeEl.classList.toggle('off', !walk || !reader.classList.contains('on')); readBtn.classList.toggle('off', !walk && !STORIES[at]); if (at < 0 ? walk : STORIES[at] && room.build === SONG_ROOMS[at]) readBtn.textContent = walk ? 'Map' : 'Read'; }
+let readOff = true;   // Read 버튼은 글이 있는 방에서만 보인다 (나갈 때는 문을 누르는 순간 사라진다)
+function stepRead() { const off = !STORIES[SONG_ROOMS.indexOf(heading || room.build)] || !STORIES[SONG_ROOMS.indexOf(room.build)]; if (off !== readOff) readBtn.classList.toggle('off', readOff = off); }
 /* 1번 방: 확대한 화면을 마우스로 잡고 끈다. 확대 화면의 위치를 직접 정하는 명령은 브라우저에 없어서, 보이지 않는 점을 가고 싶은 자리에 두고 그 점이 화면 가운데로 오게 한다(scrollIntoView).
    잡은 사진이 마우스를 따라오도록, 누른 순간의 자리와 지금 마우스 자리의 차이만큼 옮긴다 */
 { const vv = window.visualViewport, aim = document.createElement('div'), root = document.documentElement; aim.style.cssText = 'position:fixed;width:0;height:0;pointer-events:none;visibility:hidden'; document.body.appendChild(aim);
@@ -1389,12 +1255,11 @@ function stepLife() { const at = SONG_ROOMS.indexOf(heading || room.build), walk
   for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { grab = null; look(); });
   addEventListener('click', e => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);   // 끌고 나서 손을 뗀 곳이 바닥 빛이어도 방을 나가지 않는다
   addEventListener('dragstart', e => e.preventDefault()); vv?.addEventListener('resize', look); }
-let lastY = 0, speed = 0;
-let pitchSm = .5, vocalNotes = 0;
+let vocalNotes = 0;
 /* 1번 곡 보컬의 음이 바뀐 시각(초) 목록: 곡에서 보컬만 분리(BS-RoFormer)한 뒤 음 높이를 추적(pYIN)해 뽑은 것 → music/vocal-1.json */
 let VOCAL_NOTES = [];
 const LEAD = .04;   // 표시한 시각보다 사진을 0.04초 먼저
-fetch('music/vocal-1.json?v=tap2b', {cache: 'no-store'}).then(r => r.json()).then(j => VOCAL_NOTES = j.map(t => t - LEAD)).catch(() => {});                              // 멜로디 높이(0 낮음 ~ 1 높음), 부드럽게
+fetch('music/vocal-1.json?v=tap4', {cache: 'no-store'}).then(r => r.json()).then(j => VOCAL_NOTES = j.map(t => t - LEAD)).catch(() => {});                              // 멜로디 높이(0 낮음 ~ 1 높음), 부드럽게
 const MEL_TH = .9;                            // 흔들림 역치: 멜로디 세기가 평소의 몇 배를 넘으면 번지나 (낮출수록 자주)
 // 창(탭)을 나갔다 들어오면 브라우저가 흐린 3D 화면을 처음부터 다시 그리는 동안 조각나 깜빡인다:
 // 돌아오는 순간 화면을 검게 덮었다가, 다 그려진 뒤 천천히 걷어 낸다
@@ -1449,7 +1314,7 @@ const mixRGB = (a, b) => { if (!songK || !b) return a; if (songK === 1) return b
 const stepSongColor = (t, on) => { const dt = Math.min(.1, (t - songT) / 1000); songT = t; if (on) songLast = songRGB;
   if (songRoom !== room) { songRoom = room; songLin = on ? 1 : 0; } else songLin = Math.max(0, Math.min(1, songLin + (on ? dt / COLOR_IN : -dt / COLOR_OUT)));
   songK = Math.round(songLin * songLin * (3 - 2 * songLin) * 16) / 16; };
-function paintLights(t, up, songOn) {
+function paintLights(t, songOn) {
   const W = innerWidth, H = innerHeight, ly = room.lensY || 0, x = lightCv.getContext('2d');
   if (lightCv.width !== W || lightCv.height !== H) { lightCv.width = W; lightCv.height = H; }
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, W, H);
@@ -1471,7 +1336,7 @@ function paintLights(t, up, songOn) {
     if (g._o < .004 || g.style.visibility === 'hidden') return;
     const c = !L.win && !L.own ? mixRGB(L.c, songLast) : L.c, k = L.ks ?? Math.min(s.k * (L.s ?? 1), 3), vv = L.win ? 1 + (3.4 / L.s - 1) * cross : L.v ?? 1;   /* 창을 키워도 십자가 길이는 전과 같게 */   /* 아파트 창은 곡이 흘러도 창마다 제 색 */
     const mu = music + (mix(0) + beat * mix(1) - music) * cross,   /* 십자가 모드: 늘 긴 길이(BASE)를 지키다가, 소리가 커지면 거기서 더 뻗고(MORE) 다시 그 길이로 돌아온다 */
-      fr = L.far ? FAR_CROSS : 1, amp = mu * (3 + cross * CROSS_V * fr), u = (up + amp) * vv, dn0 = amp * vv, dn = L.win ? dn0 * (1 + WIN_DOWN * cross) : dn0, sd = cross * (.6 + mu * CROSS_H) * vv * (L.far ? 1.05 : 1), A = g._o * (L.win ? 1 - WIN_DIM * cross : 1), w = L.win ? 'w' : '';
+      fr = L.far ? FAR_CROSS : 1, amp = mu * (3 + cross * CROSS_V * fr), u = (1 + amp) * vv, dn0 = amp * vv, dn = L.win ? dn0 * (1 + WIN_DOWN * cross) : dn0, sd = cross * (.6 + mu * CROSS_H) * vv * (L.far ? 1.05 : 1), A = g._o * (L.win ? 1 - WIN_DIM * cross : 1), w = L.win ? 'w' : '';
     x.setTransform(1, 0, 0, 1, s.sx, s.sy - ly);
     const put = (kind, X, Y, a = 1) => { if (a <= .003 || X <= 0 || Y <= 0) return; const q = sprite(kind, c); x.globalAlpha = A * Math.min(1, a); x.drawImage(q.cv, q.x * X * k, q.y * Y * k, q.w * X * k, q.h * Y * k); };
     if (!L.win && !L.star) put('ring', 1, 1);
@@ -1515,34 +1380,28 @@ const WIN_DIM = .27;   /* 아파트 창: 십자가 모드에서 밝기를 이만
 const FAR_CROSS = .85;   /* 울타리 너머 먼 불빛: 십자가 모드에서 길어지는 정도 (1 = 다른 불빛과 같게) */
 const CROSS_V = 7, CROSS_H = 2.5, CROSS_THIN = .6;   // 구가 떨어질 때: 위아래 번짐을 더하는 양(평소 3), 양옆 번짐 폭, 세로선을 가늘게 하는 정도(0~1)
 function frame(t) {
-  const max = document.documentElement.scrollHeight - innerHeight;
-  const walkZ = max > 0 ? (scrollY / max) * room.walk : 0;
-  const to = { x: room.camX || 0, y: room.camY || 0, z: P - walkZ, yaw: 0, pitch: room.camPitch || 0 };   // camY: 방마다 눈높이 (음수 = 높게 → 물체가 화면 아래로)
+  const to = { x: room.camX || 0, y: room.camY || 0, z: P, yaw: 0, pitch: room.camPitch || 0 };   // camY: 방마다 눈높이 (음수 = 높게 → 물체가 화면 아래로)
   const e = .2;
   for (const key in to) cam[key] += (to[key] - cam[key]) * e;
   world2.style.transform = world.style.transform = `translateZ(${PV}px) rotateX(${cam.pitch}deg) rotateY(${cam.yaw}deg) translate3d(${-cam.x}px,${-cam.y}px,${-cam.z}px)`;
-  speed += (Math.abs(scrollY - lastY) - speed) * 0.12; lastY = scrollY;
-  const up = 1 + Math.min(speed / 6, 7);
-  // 멜로디에 맞춘다: 멜로디 음역(200~2000Hz)의 세기가 평소보다 커질수록 빛이 번지고,
-  // 그 음역에서 가장 큰 음(주된 음)의 높이가 높으면 위로, 낮으면 아래로 더 번진다
-  const m = melody();
+  // 멜로디에 맞춘다: 멜로디 음역(200~2000Hz)의 세기가 평소보다 커질수록 빛이 번진다
+  const ratio = melody();
   // 보컬 음 바뀜: 미리 분리·분석해 둔 1번 곡 보컬의 '음이 바뀐 시각'을 재생 위치가 몇 개 지났나
   if (songIndex === 0 && VOCAL_NOTES.length) {
     const ct = player.currentTime; while (vocalNotes > 0 && VOCAL_NOTES[vocalNotes - 1] > ct) vocalNotes--; while (vocalNotes < VOCAL_NOTES.length && VOCAL_NOTES[vocalNotes] <= ct) vocalNotes++;
   }
-  if (m) {
-    pitchSm += (m.pitch - pitchSm) * .25;
-    const target = Math.max(0, Math.min(1, (m.ratio - MEL_TH) * 3));
+  if (ratio !== null) {
+    const target = Math.max(0, Math.min(1, (ratio - MEL_TH) * 3));
     music += (target - music) * (target > music ? .7 : .25);
     /* swell: 최근 2.5초 소리 중 작은 편(아래 20%) = 0, 큰 편(위 10%) = 1. 하이라이트처럼 계속 커도 그 안의 크고 작음이 폭 전체로 펼쳐진다 */
-    melHist.push([t, m.ratio]); while (melHist[0][0] < t - 2500) melHist.shift();
+    melHist.push([t, ratio]); while (melHist[0][0] < t - 2500) melHist.shift();
     const so = melHist.map(v => v[1]).sort((a, b) => a - b), lo = so[so.length * .2 | 0], hi = so[so.length * .9 | 0];
-    const sw = Math.max(0, Math.min(1, (m.ratio - lo) / Math.max(.06, hi - lo)));
+    const sw = Math.max(0, Math.min(1, (ratio - lo) / Math.max(.06, hi - lo)));
     swell += (sw - swell) * (sw > swell ? .7 : .35);
   } else { const f = gapTimer ? .965 : .85; music *= f; swell *= f; }   // 곡이 끝난 뒤 정적에서는 번짐도 천천히 줄어든다
   // 전용 방 변형: 지금 곡의 진행도를 그 곡의 방에 기록하고, 내가 있는 방은 자기 진행도만큼 변형
   if (playing && songIndex < SONG_ROOMS.length && player.duration) roomProgress[songIndex] = Math.min(1, player.currentTime / player.duration);
-  stepHear(); stepLife();
+  stepHear(); stepRead();
   if (room.morph) room.morph(roomProgress[SONG_ROOMS.indexOf(room.build)], t);
   // 색: 재생 중에는 등불과 빛 웅덩이만 곡의 색으로
   const mine = SONG_ROOMS.indexOf(room.build), songOn = playing && songRGB && (mine < 0 || mine === songIndex);   // 전용 방의 빛은 그 방의 곡이 재생 중일 때만 곡 색(초록), 아니면 따뜻한 흰색. 산책로(mine = -1)는 늘 지금 곡의 색
@@ -1550,19 +1409,18 @@ function frame(t) {
   // 값이 바뀔 때만 건드린다 (매 프레임 세계 전체의 변수를 다시 쓰면 모든 면을 다시 계산해서 버벅인다)
   const songVar = mine === 1 && ballGone() ? SONG_PRE[1][0] : songK ? mixRGB(WARM, songLast) : '';   // 2번 방: 구가 사라진 뒤에도 테이블에 도는 초록빛은 그대로 남는다
   if (songVar !== world._song) { world._song = songVar; [world, world2].forEach(w => songVar ? w.style.setProperty('--song', songVar) : w.style.removeProperty('--song')); }
-  if (lightCv) paintLights(t, up, songOn); else
+  if (lightCv) paintLights(t, songOn); else
   lamps.forEach((L, i) => {
     const s = project(L.x, L.y, L.z), g = glows[i];
     if (!s || L.off) { g.style.opacity = 0; return; }
-    let o = L.o ?? Math.min(1, s.k * 1.6) * (L.s ?? 1);   /* L.o: 고정 밝기 */
-    if (L.blink) o *= .75 + .25 * Math.sin(t / 900 + i * 1.7);
+    const o = L.o ?? Math.min(1, s.k * 1.6) * (L.s ?? 1);   /* L.o: 고정 밝기 */
     g.style.opacity = o.toFixed(2);
-    const c = L.slot != null ? slotColor(L.slot) : !L.win && !L.own ? mixRGB(L.c, songLast) : L.c;   /* 아파트 창은 곡이 흘러도 창마다 제 색 */
+    const c = L.slot != null ? slotColor(L.slot) : L.own ? L.c : mixRGB(L.c, songLast);
     if (c !== g._c) { g._c = c; g.style.setProperty('--c', c); }
     g.style.left = s.sx + 'px'; g.style.top = s.sy + 'px';
     g.style.setProperty('--k', (L.ks ?? Math.min(s.k * (L.s ?? 1), 3)).toFixed(3));   /* L.ks: 고정 크기 */
     // 음악: 소리가 클수록 빛이 위아래로 길게 번진다
-    const vv = L.v ?? 1, u = ((up + music * 3) * vv).toFixed(1), dn = (music * 3 * vv).toFixed(1);   // L.v: 위아래로 번지는 폭 (먼 불빛은 짧게)   // 바뀔 때만
+    const vv = L.v ?? 1, u = ((1 + music * 3) * vv).toFixed(1), dn = (music * 3 * vv).toFixed(1);   // L.v: 위아래로 번지는 폭 (먼 불빛은 짧게)   // 바뀔 때만
     if (u !== g._u) { g._u = u; g.style.setProperty('--up', u); }
     if (dn !== g._d) { g._d = dn; g.style.setProperty('--dn', dn); }
   });
@@ -1572,15 +1430,14 @@ function frame(t) {
 }
 
 /* ---------- 플레이리스트 (직접 넣은 음악 파일 music/1.mp3 ~ 6.mp3) ----------
-   음악은 방을 옮겨도 계속 흐른다. 방의 LP판(재생/멈춤)과 옆의 판 더미(다음 곡)로 조작한다 */
+   음악은 방을 옮겨도 계속 흐른다. */
 const TRACKS = [2, 4, 3, 6].map(   // 5.mp3(Mimosa), 1.mp3(Hot Boy)는 작품 분위기와 맞지 않아 뺐다
-  n => n === 6 ? 'music/6-seek.mp3' : `music/${n}.mp3`);   // 6-seek: 6.mp3와 소리는 똑같고, 앞뒤로 감아도 시간이 어긋나지 않게 포장만 바꾼 파일
+  n => n === 4 ? 'music/4.mp3' : `music/${n}-seek.mp3`);   // -seek: 원래 파일과 소리는 똑같고, 앞뒤로 감아도 시간이 어긋나지 않게 포장만 바꾼 파일
 const songCount = TRACKS.length;
 const player = document.getElementById('player');
 let playing = false, songIndex = 0, music = 0, swell = 0, melHist = [], cross = 0;   /* cross: 빛이 십자가로 번지는 정도 (0 평소 ~ 1 구가 떨어지는 중) */
-const spinLP = () => document.querySelectorAll('.lp').forEach(d => d.classList.toggle('on', playing));
-player.addEventListener('play',  () => { playing = true;  spinLP(); });
-player.addEventListener('pause', () => { playing = false; spinLP(); });
+player.addEventListener('play',  () => { playing = true; });
+player.addEventListener('pause', () => { playing = false; });
 const heard = new Set(), EARLY = 1.5;   // heard: 끝까지 흐른 곡 (다시 틀면 빠진다). EARLY: 다음 곡이 시작되기 몇 초 전에 사라지는지
 /* 엔딩: 우주선 벽의 무늬 한쪽이 글씨 모양이다. 마지막 곡이 끝나기 END_IN초 전에는 화면 오른쪽 밖에 있다가, 도는 벽에 실려 다른 무늬처럼 오른쪽에서 들어온다.
    그동안 실내등과 창밖, 다른 무늬는 꺼지고 글씨만 또렷해지며, 회전이 느려져 곡이 끝나는 순간 정면에서 멎는다. 곡 시각으로 정해지므로 되감으면 되돌아간다 */
@@ -1606,7 +1463,7 @@ function stepEnding() { const el = document.getElementById('ending'), e = room.b
     const off = rnd(i, Math.floor(e / .26)) < .4 * (1 - dk) ** 1.5, al0 = Math.min(.95, Math.max(off ? .015 : panelNow[0], off ? 0 : 1.2 * panelNow[1])), al = al0 + ((off ? .3 : 1) - al0) * dk;   // 시작은 우주선 무늬와 같은 밝기. 무늬가 희미해지는 만큼 글씨는 선명해진다
     const m = cl(dk * 2.2), col = d.c.split(',').map((v, j) => Math.round(+v + ([255, 236, 205][j] - v) * m));   // 색도 무늬의 색에서 시작해, 또렷해지기 전에 모두 한 가지 따뜻한 흰색이 된다
     x.fillStyle = `rgb(${col})`; x.globalAlpha = .16 * al; x.fillRect(X - w * .85, Y - h * 1.5, w * 1.7, h * 3); x.globalAlpha = al; x.fillRect(X - w / 2, Y - h / 2, w, h); });
-  el.querySelector('#credits').style.opacity = ez((e - END_IN + 4) / 2.5); }
+  el.lastElementChild.style.opacity = ez((e - END_IN + 4) / 2.5); }
 player.addEventListener('play', () => { endedAt = 0; }); player.addEventListener('seeking', () => { if (player.currentTime < player.duration - .1) endedAt = 0; });
 const finishSong = () => { if (songIndex === songCount - 1) { heard.add(songIndex); paintSlots(); if (player.ended) endedAt = performance.now(); else { player.currentTime = player.duration - END_IN - 2; } return; }   // 마지막 곡: 다음 곡으로 가지 않고 엔딩에 머문다
    heard.add(songIndex); unlocked = Math.max(unlocked, Math.min(songCount, songIndex + 2)); paintSlots(); nextTrack(); };
@@ -1621,32 +1478,14 @@ player.addEventListener('ended', () => { const gap = gapAfter(songIndex) * 1000;
 /* 실시간 소리 분석 (Web Audio)
    재생 중인 소리를 주파수별 세기로 나눠(FFT) 읽는다.
    - 멜로디 음역 200~2000Hz(노래·주선율이 주로 있는 대역; 내가 정한 범위)의 평균 세기 → 지금 멜로디가 얼마나 도드라지나
-     (곡마다 크기가 달라서 '최근 몇 초 평균' 대비 비율로 쓴다)
-   - 그 대역에서 가장 큰 칸의 주파수 → 주된 음의 높이. 음 높이는 로그로 느끼므로 log2로 0~1에 놓는다 */
-let ctx = null, analyser = null, freq = null, melAvg = 0, songMel = 0;
-/* 곡마다 흔들림 평준화: 곡 전체를 미리 (소리 없이) 재생하며 0.5초마다 같은 방식으로 멜로디 세기를 재고
-   그 평균을 기준으로 삼는다. 그래서 큰 곡이든 작은 곡이든 '자기 평균보다 얼마나 큰가'로 똑같이 흔들린다 */
-async function songMelody(audio) {
-  const oc = new OfflineAudioContext(1, audio.length, audio.sampleRate);
-  const src = oc.createBufferSource(); src.buffer = audio;
-  const an = oc.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = .3;
-  src.connect(an); an.connect(oc.destination);
-  const f = new Uint8Array(an.frequencyBinCount), hz = audio.sampleRate / an.fftSize;
-  const lo = Math.round(200 / hz), hi = Math.round(2000 / hz);
-  let sum = 0, n = 0;
-  for (let t = .5; t < audio.duration; t += .5) oc.suspend(t).then(() => {
-    an.getByteFrequencyData(f); let e = 0; for (let i = lo; i <= hi; i++) e += f[i];
-    sum += e / (hi - lo + 1); n++; oc.resume();
-  });
-  src.start(); await oc.startRendering();
-  return n ? sum / n : 0;
-}
+     (곡마다 크기가 달라서 '최근 몇 초 평균' 대비 비율로 쓴다) */
+let ctx = null, analyser = null, freq = null, songMel = 0;
 /* 음악의 거리: 지금 곡의 방 안에서만 선명하고, 산책로나 다른 방에서는 벽 너머처럼 높은 소리가 깎여 먹먹하다 (화면의 움직임은 깎기 전 소리로 계산해 그대로) */
-const FAR_HZ = 450, FAR_VOL = 1, NEAR_HZ = 18000, HEAR = 2.4;   // FAR_HZ: 밖에서 이보다 높은 소리가 깎인다(Hz, 낮출수록 먹먹), FAR_VOL: 밖에서의 크기(안 = 1), HEAR: 다 바뀌는 데 걸리는 시간(초)
-let muffle = null, farGain = null, heading = null, hearP = 0, hearSong = -1, hearT = 0;   // heading: 가고 있는 곳 (화면이 어두워지기 시작할 때부터 소리도 바뀐다), hearP: 0 = 먼 소리, 1 = 가까운 소리
+const FAR_HZ = 450, FAR_VOL = 1.6, NEAR_HZ = 18000, HEAR = 2.4;   // FAR_HZ: 밖에서 이보다 높은 소리가 깎인다(Hz, 낮출수록 먹먹), FAR_VOL: 밖에서의 크기(안 = 1), HEAR: 다 바뀌는 데 걸리는 시간(초)
+let muffle = null, farGain = null, hearV = -1, heading = null, hearP = 0, hearSong = -1, hearT = 0;   // heading: 가고 있는 곳 (화면이 어두워지기 시작할 때부터 소리도 바뀐다), hearP: 0 = 먼 소리, 1 = 가까운 소리
 const stepHear = () => { const now = performance.now(), dt = Math.min(.1, (now - hearT) / 1000); hearT = now; if (!muffle) return;
   const to = (heading || room.build) === SONG_ROOMS[songIndex] ? 1 : 0; if (hearSong !== songIndex) { hearSong = songIndex; hearP = to; }   // 새 곡은 처음부터 그 거리의 소리로 시작한다
-  hearP += Math.max(-dt / HEAR, Math.min(dt / HEAR, to - hearP)); const v = hearP * hearP * (3 - 2 * hearP);
+  hearP += Math.max(-dt / HEAR, Math.min(dt / HEAR, to - hearP)); const v = hearP * hearP * (3 - 2 * hearP); if (v === hearV) return; hearV = v;
   muffle.frequency.setTargetAtTime(FAR_HZ * (NEAR_HZ / FAR_HZ) ** v, ctx.currentTime, .03); farGain.gain.setTargetAtTime(FAR_VOL + (1 - FAR_VOL) * v, ctx.currentTime, .03); };   // 귀는 음높이를 비율로 듣는다: 매 순간 같은 비율로 열려야 고르게 들린다
 const VOLUME = .4;   // 음악 소리 크기 (0~1, 1이 원래 크기)
 function initAudio() {
@@ -1660,13 +1499,10 @@ function melody() {
   if (!analyser || !playing) return null;
   analyser.getByteFrequencyData(freq);
   const hz = ctx.sampleRate / analyser.fftSize, lo = Math.round(200 / hz), hi = Math.round(2000 / hz);
-  let sum = 0, peak = 0, pk = lo;
-  for (let i = lo; i <= hi; i++) { sum += freq[i]; if (freq[i] > peak) { peak = freq[i]; pk = i; } }
+  let sum = 0;
+  for (let i = lo; i <= hi; i++) sum += freq[i];
   const e = sum / (hi - lo + 1);
-  if (!songMel) melAvg = melAvg ? melAvg + (e - melAvg) * .01 : e;   // 곡 평균을 다 재기 전까지만 임시로 최근 평균
-  const pitch = Math.max(0, Math.min(1, Math.log2(pk * hz / 200) / Math.log2(10)));         // 200Hz → 0, 2000Hz → 1
-  const base = songMel || melAvg;                                  // 기준 = 이 곡 전체의 멜로디 세기 평균
-  return { ratio: base ? e / base : 1, pitch, semi: 12 * Math.log2(pk * hz / 200) };
+  return e / songMel;   // 지금 멜로디 / 이 곡 전체의 멜로디 세기 평균
 }
 
 /* 곡마다 전용 방: 플레이리스트 순서대로 n번째 곡 = SONG_ROOMS[n] 
@@ -1676,48 +1512,24 @@ const SONG_ROOMS = [entrance, sphereRoom, outdoor, room3];
    처음엔 1번 빛만 열려 있고, 곡 i가 끝까지 재생되면 i+1번 빛이 그 곡의 색으로 바뀌며 눌린다 */
 let unlocked = 1;
 const songColors = [];
-function slotColor(i) { return i < unlocked ? (songColors[i] || WARM) : '120,120,120'; }
+let opened = false;   // 1번 불빛: 음악이 시작되는 순간 열린다 (다른 방의 불빛이 열릴 때와 같은 방식·속도)
+const isOpen = i => i < unlocked && (i > 0 || opened);
+function slotColor(i) { return isOpen(i) ? (songColors[i] || WARM) : '120,120,120'; }
 function paintSlots() {
   (state.slots || []).forEach((el, i) => {
     el.style.setProperty('--song', slotColor(i));
-    el.style.opacity = i < unlocked ? 1 : .35;
+    el.style.opacity = isOpen(i) ? 1 : .35;
     el.style.cursor = i < unlocked ? 'pointer' : 'default';
   });
 }
 const roomProgress = [0, 0, 0, 0];
 
-/* 곡의 색: 곡 전체를 1800칸 소리 크기 곡선으로 만들어 분석한다 (내가 정한 규칙)
-   - 바쁨(이웃 칸끼리 크기 변화) → 색상, 강약 차이(표준편차) → 채도, 평균 크기 → 밝기 */
-function songColor(w) {
-  const n = w.length, mean = w.reduce((a, b) => a + b) / n;
-  const sd = Math.sqrt(w.reduce((a, v) => a + (v - mean) ** 2, 0) / n);
-  let busy = 0; for (let i = 1; i < n; i++) busy += Math.abs(w[i] - w[i - 1]); busy /= n - 1;
-  const clamp = v => Math.min(1, Math.max(0, v));
-  const hue = (220 + clamp((busy - .03) / .023) * 240) % 360;
-  const sat = 15 + clamp((sd - .09) / .1) * 20, lig = 68 + clamp((mean - .7) / .2) * 12;
-  songRGB = hslToRgb(hue, sat / 100, lig / 100);
-  songColors[songIndex] = songRGB; paintSlots();
-}
 let songRGB = null;
-function hslToRgb(h, s, l) {
-  const f = n => { const k = (n + h / 30) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
-  return [f(0), f(8), f(4)].map(v => Math.round(v * 255)).join(',');
-}
-async function colorFor(src) {                    // 파일을 풀어 1800칸 크기 곡선(최대값=1)을 만든다
-  const buf = await (await fetch(src)).arrayBuffer();
-  const audio = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(buf);
-  songMelody(audio).then(m => { if (TRACKS[songIndex] === src) songMel = m; });
-  const d = audio.getChannelData(0);
-  const N = 1800, step = Math.floor(d.length / N), w = [];
-  for (let i = 0; i < N; i++) { let m = 0; for (let j = i * step; j < (i + 1) * step; j += 16) m = Math.max(m, Math.abs(d[j])); w.push(m); }
-  const mx = Math.max(...w) || 1; return w.map(v => v / mx);
-}
-/* 미리 잰 값 [곡 색, 곡 전체 멜로디 세기 평균] — colorFor()+songColor(), songMelody()로 6곡을 한 번 재서 적어 둔 것.
-   곡을 바꾸면 브라우저 콘솔에서 다시 재서 고쳐 적는다 */
+/* 미리 잰 값 [곡 색, 곡 전체 멜로디 세기 평균(200~2000Hz)]. 큰 곡이든 작은 곡이든 자기 평균보다 얼마나 큰가로 똑같이 흔들린다 */
 const SONG_PRE = [['179,211,163',155.9],['164,202,145',132],['164,202,145',147.4],['164,202,145',128.8]];
 function setTrack(i, play) {
   endGap(); heard.delete(i);
-  songIndex = i; player.src = TRACKS[i]; melAvg = 0;
+  songIndex = i; player.src = TRACKS[i];
   if (i < roomProgress.length) roomProgress[i] = 0;
   if (i === 0) vocalNotes = 0;
   // 곡 색과 곡 전체 멜로디 평균은 미리 재 둔 값을 쓴다 (재생 중에 곡 전체를 분석하면 화면이 버벅인다)
@@ -1734,6 +1546,11 @@ addEventListener('keydown', e => {
   if (d && endedAt) return e.preventDefault();   // 마지막 곡이 끝나 엔딩이 멎은 뒤에는 되감기지 않는다
   if (d) { e.preventDefault(); player.currentTime = Math.max(0, Math.min(player.duration - .5, player.currentTime + d)); }
 });
+// 스페이스바: 음악 멈춤 / 이어서 재생. 음악이 시작되기 전, 곡 사이의 정적, 엔딩이 끝난 뒤에는 아무 일도 하지 않는다
+addEventListener('keydown', e => {
+  if (e.code !== 'Space') return; e.preventDefault();
+  if (!e.repeat && !document.body.classList.contains('waiting') && !player.ended && !gapTimer && !endedAt) togglePlay();
+});
 // 발표용 E 키: 어디에 있든 마지막 방으로 가서, 엔딩 글씨가 화면에 들어오기 E_LEAD초 전부터 튼다
 const E_LEAD = 5;
 const endSeen = () => { for (let e = 0; e < END_IN; e += .05) { const turn = endTurn(e);   // 글씨의 첫 점이 화면 오른쪽 끝에 들어오는 때 (stepEnding과 같은 식, 창 너비에 따라 다르다)
@@ -1747,23 +1564,19 @@ addEventListener('keydown', e => {
 });
 function nextTrack() { initAudio(); setTrack((songIndex + 1) % songCount, true); }
 
-// 시작은 LP판이 있는 방에서 (음악 변수들이 다 준비된 뒤에 방을 만든다)
+// 시작은 산책로에서 (음악 변수들이 다 준비된 뒤에 방을 만든다)
 // 브라우저는 사용자가 한 번 눌러야 소리를 낼 수 있다: 첫 클릭에 플레이리스트가 시작된다
-/* 시작 설정. 방 4를 만드는 동안: 새로고침하면 바로 4번 방 + 4번 곡. (방 3 = [outdoor, 2]) 원래대로(복도 + 1번 곡): START = [corridor, 0] */
-const START = [corridor, 0];
-if (START[1]) { unlocked = START[1] + 1; setTrack(START[1], false); }
 const begin = () => { initAudio(); ctx.resume(); player.play().catch(() => {}); };   /* 막히면 첫 클릭이나 첫 키에서 시작 */
-document.body.classList.add('waiting'); player.addEventListener('play', () => document.body.classList.remove('waiting'), { once: true });
+document.body.classList.add('waiting', 'title'); player.addEventListener('play', () => { document.body.classList.remove('waiting', 'title'); opened = true; paintSlots(); }, { once: true });
 /* 제목의 흐림: 흐림 값을 직접 움직이면 글자가 매번 새로 그려지며 떨린다. 흐림이 다른 같은 글자를 겹쳐 두고, 이웃한 둘 사이의 투명도만 넘긴다 (합은 늘 1) */
 const BLURS = [.25, .38, .54, .74, 1], titles = []; { const h = document.querySelector('#introText h1'), first = h.firstElementChild;
   BLURS.forEach((b, i) => { const e = i ? first.cloneNode(true) : first; e.style.filter = `blur(${b}vw)`; if (i) { e.setAttribute('aria-hidden', 'true'); h.appendChild(e); } titles.push(e); }); }
 const blurTitle = () => titles.forEach((e, i) => e.animate(BLURS.map((_, j) => ({ opacity: i === j ? 1 : 0 })), { duration: FADE * 1000, easing: 'ease-out', fill: 'forwards' }));
 const FADE = 3, HUSH = 1.5;   // 제목이 사라지는 시간(초, #intro의 transition과 같게), 다 사라진 뒤 음악이 흐르기까지(초)
 const firstTouch = () => { ['pointerdown', 'keydown'].forEach(n => removeEventListener(n, firstTouch)); const el = document.getElementById('intro');
-  if (!el || !player.paused) return begin(); initAudio(); ctx.resume(); el.classList.add('off'); blurTitle(); setTimeout(() => { el.remove(); setTimeout(() => { if (player.paused) begin(); }, HUSH * 1000); }, FADE * 1000); };
+  if (!el || !player.paused) return begin(); initAudio(); ctx.resume(); el.classList.add('off'); document.body.classList.remove('title'); blurTitle(); setTimeout(() => { el.remove(); setTimeout(() => { if (player.paused) begin(); }, HUSH * 1000); }, FADE * 1000); };
 ['pointerdown', 'keydown'].forEach(n => addEventListener(n, firstTouch));
-load(START[0]);
-if (START[1]) { document.getElementById('intro').remove(); begin(); }
+load(corridor);
 requestAnimationFrame(frame);
 </script>
 </body>

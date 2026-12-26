@@ -2,63 +2,77 @@
 <html lang="ko"><head><meta charset="utf-8"><title>보컬 타이밍 확인</title>
 <style>
   body { margin: 0; background: #111; color: #ddd; font: 14px sans-serif; }
-  #top { padding: 12px 16px; display: flex; gap: 16px; align-items: center; }
-  #flash { width: 60px; height: 60px; border-radius: 50%; background: #333; }
-  canvas { display: block; width: 100%; cursor: pointer; }
-  #info { font-variant-numeric: tabular-nums; }
+  #top { padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; } #top span { flex: 1 1 100%; font-size: 12px; }
+  #flash { flex: none; width: 60px; height: 60px; border-radius: 50%; background: #333; }
+  button { flex: none; } canvas { touch-action: none; display: block; width: 100%; cursor: pointer; }
+  #info { white-space: nowrap; min-width: 420px; font-variant-numeric: tabular-nums; }
 </style></head><body>
 <div id="top">
   <button id="play">재생 / 정지</button>
   <button id="tap" style="padding:14px 28px;font-size:16px">여기! (스페이스)</button>
-  <button id="undo">마지막 취소</button>
+  <button id="undo">방금 한 것 취소</button>
+  <button id="del">선택 영역 표시 지우기 (Delete)</button>
   <button id="save">내 표시 파일로 저장</button>
   <button id="clear">내 표시 전부 지우기</button>
   <div id="flash"></div>
   <div id="info">-</div>
-  <span style="opacity:.6">파형: 1번 곡 원곡 · 노란 선: 지금 사진이 붙는 시각 · 하늘색 선: 내가 표시한 시각 · 클릭하면 그 위치로 이동 · 아래 띠는 지금 앞뒤 5초 확대</span>
+  <span style="opacity:.6">파형: 1번 곡 원곡 · 노란 선·불빛: 사진이 붙는 시각 (새로 표시하기 시작하면 새 표시 기준) · 하늘색 선: 내가 누른 순간 (노란 선은 그보다 0.08초 앞) · 클릭하면 그 위치로 이동 · 누른 채 끌면 영역 선택 (Esc로 해제) · 아래 띠는 지금 앞뒤 5초 확대</span>
 </div>
 <canvas id="all" height="160"></canvas>
 <canvas id="zoom" height="260"></canvas>
-<audio id="a" src="music/2.mp3"></audio>
+<audio id="a" src="music/2-seek.mp3"></audio>
 <script>
 const a = document.getElementById('a'), all = document.getElementById('all'), zoom = document.getElementById('zoom');
 const flash = document.getElementById('flash'), info = document.getElementById('info');
 let notes = [], peaks = null, dur = 1, SR = 200;     // 파형은 1초에 200칸
 fetch('music/vocal-1.json', { cache: 'no-store' }).then(r => r.json()).then(j => notes = j);
-fetch('music/2.mp3').then(r => r.arrayBuffer()).then(b => new AudioContext().decodeAudioData(b)).then(buf => {
+fetch('music/2-seek.mp3').then(r => r.arrayBuffer()).then(b => new AudioContext().decodeAudioData(b)).then(buf => {
   const d = buf.getChannelData(0), step = buf.sampleRate / SR; dur = buf.duration;
   peaks = new Float32Array(Math.floor(d.length / step));
   for (let i = 0; i < peaks.length; i++) { let m = 0; for (let j = 0; j < step; j++) m = Math.max(m, Math.abs(d[i * step + j | 0])); peaks[i] = m; }
 });
 document.getElementById('play').onclick = () => a.paused ? a.play() : a.pause();
-const seek = (c, e, t0, span) => { const r = c.getBoundingClientRect(); a.currentTime = t0 + (e.clientX - r.left) / r.width * span; };
-all.onclick = e => seek(all, e, 0, dur);
-zoom.onclick = e => seek(zoom, e, a.currentTime - 5, 10);
+// 클릭 = 그 위치로 이동, 누른 채 끌기 = 영역 선택 (sel = [시작, 끝] 초)
+let sel = null;
+const viewOf = c => c === all ? [0, dur] : [a.currentTime - 5, 10];
+const timeAt = (c, e) => { const r = c.getBoundingClientRect(), [t0, span] = viewOf(c); return Math.min(dur, Math.max(0, t0 + (e.clientX - r.left) / r.width * span)); };
+for (const c of [all, zoom]) { let x0 = 0, t0 = 0, on = false, drag = false;
+  c.onpointerdown = e => { if (e.button) return; c.setPointerCapture(e.pointerId); on = true; drag = false; x0 = e.clientX; t0 = timeAt(c, e); };
+  c.onpointermove = e => { if (!on) return; if (Math.abs(e.clientX - x0) > 4) drag = true; if (drag) { const t = timeAt(c, e); sel = [Math.min(t0, t), Math.max(t0, t)]; } };
+  c.onpointerup = e => { if (!on) return; on = false; if (!drag) { sel = null; a.currentTime = timeAt(c, e); } };
+  c.onpointercancel = () => on = false; }
+const inSel = t => sel && t - EARLY >= sel[0] && t - EARLY <= sel[1];   // 노란 선이 영역 안에 있는 표시
+const removeSel = () => { if (!sel) return; const gone = taps.filter(inSel); if (gone.length) { taps = taps.filter(t => !inSel(t)); order.push(gone); saveTaps(); } sel = null; };
+const EARLY = .08;   // 누르는 데 걸리는 시간만큼 표시를 앞으로 당긴다(초)
+const early = () => taps.map(t => +Math.max(0, t - EARLY).toFixed(3)), cur = () => taps.length ? early() : notes;   // 새로 표시한 게 있으면 그것만 기준으로 삼는다
 function draw(c, t0, span, now) {
   c.width = c.clientWidth; const g = c.getContext('2d'), W = c.width, H = c.height;
   g.fillStyle = '#111'; g.fillRect(0, 0, W, H);
   if (peaks) { g.fillStyle = '#4a6b8a'; for (let x = 0; x < W; x++) { const i = Math.floor((t0 + x / W * span) * SR); const p = peaks[i] || 0; g.fillRect(x, H / 2 - p * H / 2, 1, p * H); } }
   g.strokeStyle = '#f2c230'; g.lineWidth = span < 20 ? 2 : 1;
-  for (const t of notes) if (t >= t0 && t <= t0 + span) { const x = (t - t0) / span * W; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, span < 20 ? H : H * .25); g.stroke(); }
+  for (const t of cur()) if (t >= t0 && t <= t0 + span) { const x = (t - t0) / span * W; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, span < 20 ? H : H * .25); g.stroke(); }
   g.strokeStyle = "#5fd3ff"; for (const t of (typeof taps !== "undefined" ? taps : [])) if (t >= t0 && t <= t0 + span) { const x = (t - t0) / span * W; g.beginPath(); g.moveTo(x, span < 20 ? 0 : H * .75); g.lineTo(x, H); g.stroke(); }
+  if (sel) { const x = (sel[0] - t0) / span * W, w = Math.max(1, (sel[1] - sel[0]) / span * W); g.fillStyle = 'rgba(255,90,90,.28)'; g.fillRect(x, 0, w, H); }
   const px = (now - t0) / span * W; g.fillStyle = '#fff'; g.fillRect(px - 1, 0, 2, H);
 }
 let taps = []; try { taps = JSON.parse(localStorage.taps1 || "[]"); } catch (e) {}
-const saveTaps = () => { try { localStorage.taps1 = JSON.stringify(taps); } catch (e) {} };
-const tap = () => { if (a.paused) return; taps.push(+a.currentTime.toFixed(3)); taps.sort((x, y) => x - y); saveTaps(); };
+let order = taps.slice(); try { order = JSON.parse(localStorage.taps1order || 'null') || order; } catch (e) {}   // 누른 순서: 취소는 가장 최근에 누른 것부터
+const saveTaps = () => { try { localStorage.taps1 = JSON.stringify(taps); localStorage.taps1order = JSON.stringify(order); } catch (e) {} };
+const tap = () => { if (a.paused) return; const t = +a.currentTime.toFixed(3); taps.push(t); order.push(t); taps.sort((x, y) => x - y); saveTaps(); };
 document.getElementById("tap").onpointerdown = e => { e.preventDefault(); tap(); };
-document.getElementById("undo").onclick = () => { taps.pop(); saveTaps(); };
-document.getElementById("clear").onclick = () => { if (confirm("내 표시를 전부 지울까요?")) { taps = []; saveTaps(); } };
-addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); if (!e.repeat) tap(); } });
-document.getElementById("save").onclick = () => { const b = new Blob([JSON.stringify(taps)], { type: "application/json" }), u = URL.createObjectURL(b), l = document.createElement("a"); l.href = u; l.download = "taps-1.json"; l.click(); };
+document.getElementById("undo").onclick = () => { const t = order.pop(); if (Array.isArray(t)) { taps.push(...t); taps.sort((x, y) => x - y); saveTaps(); return; }   /* 영역으로 지운 것은 되살린다 */ const i = taps.lastIndexOf(t); if (i >= 0) taps.splice(i, 1); saveTaps(); };
+document.getElementById("clear").onclick = () => { if (confirm("내 표시를 전부 지울까요?")) { taps = []; order = []; saveTaps(); } };
+document.getElementById("del").onclick = removeSel;
+addEventListener("keydown", e => { if (e.code === "Delete" || e.code === "Backspace") { e.preventDefault(); removeSel(); return; } if (e.code === "Escape") { sel = null; return; } if (e.code === "Space") { e.preventDefault(); if (!e.repeat) tap(); } });
+document.getElementById("save").onclick = () => { const b = new Blob([JSON.stringify(early())], { type: "application/json" }), u = URL.createObjectURL(b), l = document.createElement("a"); l.href = u; l.download = "taps-1.json"; l.click(); };
 let last = 0;
 (function loop() {
   const t = a.currentTime;
   draw(all, 0, dur, t); draw(zoom, t - 5, 10, t);
-  let n = 0; while (n < notes.length && notes[n] <= t) n++;
+  const N = cur(); let n = 0; while (n < N.length && N[n] <= t) n++;
   if (n !== last) { flash.style.background = n > last ? '#f2c230' : '#333'; setTimeout(() => flash.style.background = '#333', 80); last = n; }
   const m = Math.floor(t / 60), s = (t % 60).toFixed(2).padStart(5, '0');
-  info.textContent = `${m}:${s}  ·  붙은 사진 ${n} / ${notes.length}  ·  내 표시 ${taps.length}개`;
+  info.textContent = `${m}:${s}  ·  붙은 사진 ${n} / ${N.length} (${taps.length ? '새 표시' : '예전 표시'} 기준)  ·  내 표시 ${taps.length}개${sel ? `  ·  선택 ${taps.filter(inSel).length}개` : ''}`;
   requestAnimationFrame(loop);
 })();
 </script></body></html>
