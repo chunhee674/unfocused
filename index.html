@@ -1551,17 +1551,6 @@ addEventListener('keydown', e => {
   if (e.code !== 'Space') return; e.preventDefault();
   if (!e.repeat && !document.body.classList.contains('waiting') && !player.ended && !gapTimer && !endedAt) togglePlay();
 });
-// 발표용 E 키: 어디에 있든 마지막 방으로 가서, 엔딩 글씨가 화면에 들어오기 E_LEAD초 전부터 튼다
-const E_LEAD = 5;
-const endSeen = () => { for (let e = 0; e < END_IN; e += .05) { const turn = endTurn(e);   // 글씨의 첫 점이 화면 오른쪽 끝에 들어오는 때 (stepEnding과 같은 식, 창 너비에 따라 다르다)
-    if (endText.some(d => { const a = d.a + turn, rr = Math.sqrt(1 - d.y * d.y), z = .86 + Math.cos(a) * rr; return z >= .2 && Math.abs(Math.sin(a) * rr * P / z) < innerWidth / 2; })) return e; } return 0; };
-addEventListener('keydown', e => {
-  if (e.code !== 'KeyE' || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
-  document.getElementById('intro')?.remove(); initAudio(); ctx.resume();
-  const last = songCount - 1, jump = () => { player.currentTime = player.duration - END_IN + endSeen() - E_LEAD; player.play(); };
-  const start = () => { unlocked = songCount; for (let i = 0; i < last; i++) heard.add(i); if (songIndex !== last) setTrack(last, false); else { endGap(); paintSlots(); } player.readyState ? jump() : player.addEventListener('loadedmetadata', jump, { once: true }); };
-  if (room.build === room3) start(); else { go(room3); setTimeout(start, 700); }   // 700: go()가 어두워진 뒤 방을 바꾸는 때
-});
 function nextTrack() { initAudio(); setTrack((songIndex + 1) % songCount, true); }
 
 // 시작은 산책로에서 (음악 변수들이 다 준비된 뒤에 방을 만든다)
